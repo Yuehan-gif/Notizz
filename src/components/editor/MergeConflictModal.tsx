@@ -36,6 +36,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
         heading: { levels: [1, 2, 3] },
         bulletList: {},
         orderedList: {},
+        trailingNode: false,
       }),
       TaskList,
       TaskItem.configure({ nested: false }),

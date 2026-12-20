@@ -352,16 +352,13 @@ body {
   cursor: grabbing;
 }
 
-/* Dimmed source placeholder slot managed by ProseMirror DecorationSet */
+/* Hidden source slot managed by ProseMirror DecorationSet */
 .tiptap li.is-list-drag-source {
-  opacity: 0.25;
-  background: rgba(128, 128, 128, 0.1);
-  border-radius: 0.75rem;
-  outline: 1.5px dashed color-mix(in srgb, var(--acc) 45%, transparent);
+  opacity: 0;
 }
 
 .tiptap li.is-list-drag-source .list-drag-handle {
-  opacity: 0.25;
+  opacity: 0;
 }
 
 /* Floating drag overlay rendered on document.body (outside ProseMirror DOM) */
@@ -372,9 +369,8 @@ body {
   background: var(--note-bg, var(--srf));
   color: var(--fg);
   border-radius: 0.75rem;
-  border: 1.5px solid color-mix(in srgb, var(--acc) 55%, transparent);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  opacity: 0.94;
+  box-shadow: none;
+  opacity: 0.92;
   transform: translate3d(0, 0, 0) scale(1);
   will-change: transform;
   transition: box-shadow 150ms ease, opacity 150ms ease;
@@ -384,12 +380,12 @@ body {
 }
 
 .list-drag-overlay.is-lifted {
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4), 0 6px 14px rgba(0, 0, 0, 0.25);
-  opacity: 0.92;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), 0 4px 10px rgba(0, 0, 0, 0.2);
+  opacity: 0.9;
 }
 
 .light .list-drag-overlay.is-lifted {
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14), 0 4px 10px rgba(0, 0, 0, 0.06);
 }
 
 .list-drag-overlay-list {
@@ -463,29 +459,6 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.list-drag-indicator-fixed {
-  position: fixed;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--acc);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--acc) 60%, transparent);
-  pointer-events: none;
-  z-index: 9998;
-  transition: top 140ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease;
-}
-
-.list-drag-indicator-fixed::before {
-  content: '';
-  position: absolute;
-  left: -3px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--acc);
-  transform: translateY(-50%);
 }
 
 /* ================================================================== */

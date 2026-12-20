@@ -50,7 +50,6 @@ interface ActiveDrag {
   itemHeights: number[];
   listEl: HTMLElement;
   overlayEl: HTMLElement;
-  indicatorEl: HTMLElement;
   cleanup: () => void;
 }
 
@@ -261,18 +260,6 @@ function createOverlay(
   return wrapper;
 }
 
-function createIndicator(liRect: DOMRect): HTMLElement {
-  const el = document.createElement('div');
-  el.className = 'list-drag-indicator-fixed';
-  el.setAttribute('aria-hidden', 'true');
-  el.style.left = `${liRect.left}px`;
-  el.style.width = `${liRect.width}px`;
-  el.style.top = `${liRect.top}px`;
-  el.style.opacity = '0';
-  document.body.appendChild(el);
-  return el;
-}
-
 export const ListDragHandle = Extension.create({
   name: 'listDragHandle',
 
@@ -350,28 +337,6 @@ export const ListDragHandle = Extension.create({
           );
         };
 
-        const updateIndicator = (drag: ActiveDrag) => {
-          const {
-            indicatorEl,
-            fromVisibleIndex,
-            toVisibleIndex,
-            itemRelTops,
-            itemHeights,
-            listEl,
-          } = drag;
-          if (fromVisibleIndex === toVisibleIndex) {
-            indicatorEl.style.opacity = '0';
-            return;
-          }
-          const listRect = listEl.getBoundingClientRect();
-          const relY =
-            toVisibleIndex > fromVisibleIndex
-              ? itemRelTops[toVisibleIndex] + itemHeights[toVisibleIndex]
-              : itemRelTops[toVisibleIndex];
-          indicatorEl.style.opacity = '1';
-          indicatorEl.style.top = `${listRect.top + relY}px`;
-        };
-
         const updateMove = (drag: ActiveDrag, clientY: number) => {
           const currentListTop = drag.listEl.getBoundingClientRect().top;
           const listShift = drag.startListTop - currentListTop;
@@ -424,13 +389,10 @@ export const ListDragHandle = Extension.create({
               navigator.vibrate(8);
             }
           }
-
-          updateIndicator(drag);
         };
 
         const commitReorder = (drag: ActiveDrag) => {
           drag.overlayEl.remove();
-          drag.indicatorEl.remove();
 
           if (editorView.isDestroyed) return;
 
@@ -477,7 +439,6 @@ export const ListDragHandle = Extension.create({
 
           if (cancelled) {
             drag.toVisibleIndex = drag.fromVisibleIndex;
-            drag.indicatorEl.style.opacity = '0';
             drag.overlayEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity ${SETTLE_DURATION_MS}ms ease`;
             drag.overlayEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
             drag.overlayEl.style.opacity = '0.85';
@@ -506,7 +467,6 @@ export const ListDragHandle = Extension.create({
             drag.draggedHeight,
           );
 
-          drag.indicatorEl.style.opacity = '0';
           drag.overlayEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow ${SETTLE_DURATION_MS}ms ease`;
           drag.overlayEl.style.transform = `translate3d(0, ${targetSlotOffset}px, 0) scale(1)`;
           drag.overlayEl.classList.remove('is-lifted');
@@ -576,7 +536,6 @@ export const ListDragHandle = Extension.create({
 
           const draggedHeight = itemHeights[fromVisibleIndex];
           const overlayEl = createOverlay(editorView, listEl, liEl, liRect);
-          const indicatorEl = createIndicator(liRect);
 
           // Update ONLY visualPlugin — handlePlugin widget DOM stays intact!
           dispatchVisual({
@@ -673,7 +632,6 @@ export const ListDragHandle = Extension.create({
             itemHeights,
             listEl,
             overlayEl,
-            indicatorEl,
             cleanup,
           };
 
@@ -724,7 +682,6 @@ export const ListDragHandle = Extension.create({
             if (activeDrag) {
               activeDrag.cleanup();
               activeDrag.overlayEl.remove();
-              activeDrag.indicatorEl.remove();
               activeDrag = null;
             }
             if (settleTimer) {
