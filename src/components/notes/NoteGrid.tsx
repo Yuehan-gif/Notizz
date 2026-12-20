@@ -462,7 +462,7 @@ export default function NoteGrid() {
             </SortableContext>
           )}
 
-          <DragOverlay>
+          <DragOverlay dropAnimation={null}>
             {activeNote ? (
               <div
                 className="opacity-80"

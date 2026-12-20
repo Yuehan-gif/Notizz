@@ -155,7 +155,6 @@ export default function NoteCard({
     listeners,
     setNodeRef,
     transform,
-    transition,
     isDragging,
   } = useSortable({
     id: note.id,
@@ -168,8 +167,6 @@ export default function NoteCard({
   const dndY = transform?.y ?? 0;
 
   const dndStyle: React.CSSProperties = {
-    // transition is still applied for smooth displacement of siblings
-    transition,
     opacity: isDragging ? 0 : 1,
     backgroundColor: 'var(--note-bg)',
   };
@@ -317,9 +314,13 @@ export default function NoteCard({
       whileHover={isDragOverlay ? undefined : { scale: 1.025, y: note.isPinned ? -6 : -2 }}
       whileTap={isDragOverlay ? undefined : { scale: 0.97, y: 0 }}
       transition={
-        dndX !== 0 || dndY !== 0
+        isAnyDragging
           ? { type: 'tween', duration: 0.2 }
-          : { type: 'spring', stiffness: 380, damping: 20 }
+          : {
+              x: { duration: 0 },
+              y: { duration: 0 },
+              scale: { type: 'spring', stiffness: 380, damping: 20 },
+            }
       }
     >
 
