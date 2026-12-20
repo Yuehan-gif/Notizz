@@ -43,6 +43,10 @@ export default function ToastContainer() {
 
   useEffect(() => {
     _listener = (t) => {
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
       if (t) {
         // Show new toast
         setIsExiting(false);
@@ -53,10 +57,17 @@ export default function ToastContainer() {
         exitTimerRef.current = setTimeout(() => {
           setToast(null);
           setIsExiting(false);
+          exitTimerRef.current = null;
         }, 250);
       }
     };
-    return () => { _listener = null; };
+    return () => {
+      _listener = null;
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+    };
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -75,7 +86,7 @@ export default function ToastContainer() {
   return (
     <div
       className={cn(
-        'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] w-[90vw] max-w-sm',
+        'fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-[100] w-[90vw] max-w-sm',
         isExiting ? 'toast-exit' : 'toast-enter',
       )}
     >

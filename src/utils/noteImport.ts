@@ -30,7 +30,7 @@ interface ExportedNoteJson {
  */
 export async function parseImportFiles(files: FileList): Promise<ImportResult> {
   const fileArray = Array.from(files);
-  const jsonFiles = fileArray.filter((f) => f.name.endsWith('.json'));
+  const jsonFiles = fileArray.filter((f) => f.name.toLowerCase().endsWith('.json'));
 
   if (jsonFiles.length === 0) {
     return { notes: [], folders: [], type: 'unknown' };

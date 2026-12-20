@@ -19,6 +19,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
   const ncServerUrl = useStore((s) => s.ncServerUrl);
   const syncPaused = useStore((s) => s.syncPaused);
   const syncProgress = useStore((s) => s.syncProgress);
+  const showNextcloudSync = useStore((s) => s.showNextcloudSync);
   const activeView = useStore((s) => s.activeView);
   const useAbbreviations = useStore((s) => s.useAbbreviations);
 
@@ -27,7 +28,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const isConnected = !!ncServerUrl;
+  const isConnected = showNextcloudSync && !!ncServerUrl;
   const isFolderView = activeView !== 'all' && activeView !== 'archive' && !activeView.startsWith('tag:');
   const rawTitle = activeView === 'all'
     ? 'All Notes'

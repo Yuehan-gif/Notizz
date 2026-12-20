@@ -52,7 +52,6 @@ const ToolBtn = ({
 );
 
 interface EditorTopBarProps {
-  editor: Editor | null;
   color: string;
   onColorChange: (color: string) => void;
   isPinned: boolean;
@@ -68,7 +67,6 @@ interface EditorTopBarProps {
 }
 
 export function EditorTopBar({
-  editor,
   color,
   onColorChange,
   isPinned,
@@ -82,28 +80,7 @@ export function EditorTopBar({
   onFolderChange,
   onClose,
 }: EditorTopBarProps) {
-  // Force re-render when editor transaction fires so undo/redo disabled
-  // state updates reactively
-  const [, setTick] = useState(0);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-
-  useEffect(() => {
-    if (!editor) return;
-    const handler = () => setTick((t) => t + 1);
-    editor.on('transaction', handler);
-    return () => { editor.off('transaction', handler); };
-  }, [editor]);
-
-  // Undo/Redo handlers: do NOT call .focus() to avoid keyboard popup on mobile
-  const handleUndo = useCallback(() => {
-    if (!editor) return;
-    editor.chain().undo().run();
-  }, [editor]);
-
-  const handleRedo = useCallback(() => {
-    if (!editor) return;
-    editor.chain().redo().run();
-  }, [editor]);
 
   const handleConfirmDelete = useCallback(() => {
     setConfirmDeleteOpen(false);
@@ -112,7 +89,7 @@ export function EditorTopBar({
 
   return (
     <>
-      <div className="flex items-center gap-0.5 sm:gap-1 bg-surface border-x-0 border-t-0 border-b border-border/30 px-1.5 sm:px-2 py-1.5 shrink-0 shadow-down-md">
+      <div className="flex items-center gap-1 bg-surface border-x-0 border-t-0 border-b border-border/30 px-2 py-1.5 shrink-0 shadow-down-md">
         {/* Left group: Back, Reminder, Folder */}
         <ToolBtn onClick={onClose} label="Back" className="p-1.5 sm:p-2">
           <ArrowLeft size={18} />
@@ -128,32 +105,25 @@ export function EditorTopBar({
           value={folder}
           onChange={onFolderChange}
           expand
-          className="min-w-0 max-w-[140px] sm:max-w-[180px]"
+          className="min-w-0 max-w-[160px] sm:max-w-[200px]"
         />
 
         {/* Flexible spacer */}
         <div className="flex-1 min-w-1" />
 
-        {/* Center/Right group: Undo, Redo, Color, Pin, Archive, Delete (mirrors NoteActionBar) */}
-        <ToolBtn onClick={handleUndo} disabled={!editor || !editor.can().undo()} label="Undo" className="p-1.5 sm:p-2">
-          <Undo2 size={16} />
-        </ToolBtn>
-        <ToolBtn onClick={handleRedo} disabled={!editor || !editor.can().redo()} label="Redo" className="p-1.5 sm:p-2">
-          <Redo2 size={16} />
-        </ToolBtn>
-
+        {/* Right group: Color, Pin, Archive, Delete (exact match with NoteActionBar) */}
         <ColorPicker value={color} onChange={onColorChange} className="p-1.5 sm:p-2 shrink-0" />
 
         <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? 'Unpin' : 'Pin'} className="p-1.5 sm:p-2">
-          <Pin size={17} className={isPinned ? 'fill-accent' : ''} />
+          <Pin size={18} className={isPinned ? 'fill-accent' : ''} />
         </ToolBtn>
 
         <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? 'Unarchive' : 'Archive'} className="p-1.5 sm:p-2">
-          {isArchived ? <ArchiveRestore size={17} /> : <Archive size={17} />}
+          {isArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
         </ToolBtn>
 
         <ToolBtn onClick={() => setConfirmDeleteOpen(true)} label="Delete permanently" danger className="p-1.5 sm:p-2">
-          <Trash2 size={17} />
+          <Trash2 size={18} />
         </ToolBtn>
       </div>
 
@@ -184,8 +154,8 @@ export function EditorBottomBar({
   onToggleShowChecked,
   onUncheckAll,
 }: EditorBottomBarProps) {
-  // Force re-render when editor transaction fires so formatting state
-  // updates reactively
+  // Force re-render when editor transaction fires so formatting and
+  // undo/redo disabled states update reactively
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -195,19 +165,30 @@ export function EditorBottomBar({
     return () => { editor.off('transaction', handler); };
   }, [editor]);
 
+  // Undo/Redo handlers: do NOT call .focus() to avoid keyboard popup on mobile
+  const handleUndo = useCallback(() => {
+    if (!editor) return;
+    editor.chain().undo().run();
+  }, [editor]);
+
+  const handleRedo = useCallback(() => {
+    if (!editor) return;
+    editor.chain().redo().run();
+  }, [editor]);
+
   if (!editor) return null;
 
   return (
-    <div className="flex items-center justify-center bg-surface border-x-0 border-b-0 border-t border-border/30 px-2 py-1.5 shrink-0 shadow-up-md">
+    <div className="flex items-center justify-center bg-surface border-x-0 border-b-0 border-t border-border/30 px-1.5 sm:px-2 py-1.5 shrink-0 shadow-up-md">
       {/* Text formatting */}
       <div className="flex items-center gap-0.5">
-        <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label="Bold">
+        <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label="Bold" className="p-1.5 sm:p-2">
           <Bold size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label="Italic">
+        <ToolBtn active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label="Italic" className="p-1.5 sm:p-2">
           <Italic size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Underline">
+        <ToolBtn active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Underline" className="p-1.5 sm:p-2">
           <UnderlineIcon size={16} />
         </ToolBtn>
       </div>
@@ -216,13 +197,13 @@ export function EditorBottomBar({
 
       {/* List types */}
       <div className="flex items-center gap-0.5">
-        <ToolBtn active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()} label="Toggle checklist">
+        <ToolBtn active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()} label="Toggle checklist" className="p-1.5 sm:p-2">
           <ListChecks size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Toggle bullet list">
+        <ToolBtn active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Toggle bullet list" className="p-1.5 sm:p-2">
           <List size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} label="Toggle numbered list">
+        <ToolBtn active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} label="Toggle numbered list" className="p-1.5 sm:p-2">
           <ListOrdered size={16} />
         </ToolBtn>
       </div>
@@ -236,6 +217,7 @@ export function EditorBottomBar({
           onClick={onToggleShowChecked}
           disabled={!hasCheckedItems}
           label={showCheckedItems ? 'Hide checked items' : 'Show checked items'}
+          className="p-1.5 sm:p-2"
         >
           {showCheckedItems ? <Eye size={16} /> : <EyeOff size={16} />}
         </ToolBtn>
@@ -244,8 +226,21 @@ export function EditorBottomBar({
           onClick={onUncheckAll}
           disabled={!hasCheckedItems}
           label="Uncheck all"
+          className="p-1.5 sm:p-2"
         >
           <RotateCcw size={16} />
+        </ToolBtn>
+      </div>
+
+      <div className="mx-1 h-1.5 w-1.5 rounded-full bg-muted/40 flex-shrink-0" />
+
+      {/* Undo / Redo */}
+      <div className="flex items-center gap-0.5">
+        <ToolBtn onClick={handleUndo} disabled={!editor.can().undo()} label="Undo" className="p-1.5 sm:p-2">
+          <Undo2 size={16} />
+        </ToolBtn>
+        <ToolBtn onClick={handleRedo} disabled={!editor.can().redo()} label="Redo" className="p-1.5 sm:p-2">
+          <Redo2 size={16} />
         </ToolBtn>
       </div>
     </div>

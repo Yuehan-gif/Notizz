@@ -431,9 +431,9 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
       // Auto-delete empty notes (not just new ones)
       handleDeleteEmptyNote();
 
-      // Trigger sync on editor close if configured
-      const { syncInterval, ncServerUrl, ncUsername, ncAppPassword, syncPaused } = useStore.getState();
-      if (syncInterval === 'onExit' && ncServerUrl && ncUsername && ncAppPassword && !syncPaused) {
+      // Trigger sync on editor close if enabled and configured
+      const { showNextcloudSync, syncInterval, ncServerUrl, ncUsername, ncAppPassword, syncPaused } = useStore.getState();
+      if (showNextcloudSync && syncInterval === 'onExit' && ncServerUrl && ncUsername && ncAppPassword && !syncPaused) {
         syncWithNextcloud().catch(() => {});
       }
 
@@ -732,7 +732,6 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
               isClosing && 'note-topbar-hidden',
             )}>
               <EditorTopBar
-                editor={editor}
                 color={note.color}
                 onColorChange={handleColorChange}
                 isPinned={note.isPinned}

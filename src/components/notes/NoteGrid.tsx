@@ -28,6 +28,7 @@ export default function NoteGrid() {
   const reorderNotes = useStore((s) => s.reorderNotes);
   const swipeMode = useStore((s) => s.swipeMode);
   const defaultFolder = useStore((s) => s.defaultFolder);
+  const showNextcloudSync = useStore((s) => s.showNextcloudSync);
   const setActiveView = useStore((s) => s.setActiveView);
   const { openSidebar, openSettings } = useNavigation();
 
@@ -159,7 +160,10 @@ export default function NoteGrid() {
 
   const pinned = useMemo(() => filtered.filter((n) => n.isPinned), [filtered]);
   const others = useMemo(() => filtered.filter((n) => !n.isPinned), [filtered]);
-  const conflictedNotes = useMemo(() => notes.filter((n) => n.conflict !== null), [notes]);
+  const conflictedNotes = useMemo(
+    () => (showNextcloudSync ? notes.filter((n) => n.conflict !== null) : []),
+    [notes, showNextcloudSync],
+  );
   const hasConflicts = conflictedNotes.length > 0;
 
   // DnD handlers
@@ -361,12 +365,6 @@ export default function NoteGrid() {
         />
       )}
 
-      {filtered.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20 text-muted">
-          <p className="text-sm">{searchQuery ? 'No matching notes found.' : 'No notes yet. Create one!'}</p>
-        </div>
-      )}
-
       {/* Scrollable area */}
       <div
         className="flex-1 overflow-y-auto px-4 pt-4 pb-20 md:px-6"
@@ -375,6 +373,12 @@ export default function NoteGrid() {
         onTouchMove={isMobile ? handleContainerTouchMove : undefined}
         onTouchEnd={isMobile ? handleContainerTouchEnd : undefined}
       >
+        {filtered.length === 0 && !hasConflicts && (
+          <div className="flex flex-col items-center justify-center py-20 text-muted">
+            <p className="text-sm">{searchQuery ? 'No matching notes found.' : 'No notes yet. Create one!'}</p>
+          </div>
+        )}
+
         {hasConflicts && (
           <div className="mb-4 flex items-center justify-between rounded-2xl bg-amber-500/10 border border-amber-500/25 p-4 glass shadow-lg">
             <div className="flex items-center gap-3">
@@ -470,6 +474,12 @@ export default function NoteGrid() {
           </DragOverlay>
         </DndContext>
       </div>
+
+      {filtered.length === 0 && hasConflicts && (
+        <div className="flex flex-col items-center justify-center py-12 text-muted pointer-events-none">
+          <p className="text-sm">{searchQuery ? 'No matching notes found.' : 'No notes yet. Create one!'}</p>
+        </div>
+      )}
 
       <Fab onClick={handleCreateNote} />
 

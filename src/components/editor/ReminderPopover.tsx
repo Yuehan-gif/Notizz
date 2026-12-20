@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Bell, Trash2, Calendar, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,19 +23,27 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
 
   const [dateVal, setDateVal] = useState(getLocalDateTimeString(reminder));
   const [open, setOpen] = useState(false);
+  const [nowTs, setNowTs] = useState(() => 0);
 
-  // Sync state with prop changes
-  useEffect(() => {
-    setDateVal(getLocalDateTimeString(reminder));
-  }, [reminder, open]);
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen) {
+      setDateVal(getLocalDateTimeString(reminder));
+      setNowTs(Date.now());
+    }
+  };
 
   const selectedTime = dateVal ? new Date(dateVal).getTime() : null;
-  const isPast = selectedTime !== null && !isNaN(selectedTime) && selectedTime < Date.now();
+  const isPast = selectedTime !== null && !isNaN(selectedTime) && nowTs > 0 && selectedTime < nowTs;
 
   const handleSave = () => {
-    if (!dateVal || isPast) return;
+    if (!dateVal) return;
     const timestamp = new Date(dateVal).getTime();
     if (isNaN(timestamp)) return;
+    if (timestamp < Date.now()) {
+      setNowTs(Date.now());
+      return;
+    }
     onChange(timestamp);
     setOpen(false);
   };
@@ -54,7 +62,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
   const hasReminder = !!reminder;
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
         <button
           className={cn(
@@ -108,7 +116,10 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
               id="reminder-datetime"
               type="datetime-local"
               value={dateVal}
-              onChange={(e) => setDateVal(e.target.value)}
+              onChange={(e) => {
+                setDateVal(e.target.value);
+                setNowTs(Date.now());
+              }}
               className={cn(
                 "w-full rounded-xl border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:ring-1 text-foreground shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)] placeholder:text-muted/50",
                 isPast

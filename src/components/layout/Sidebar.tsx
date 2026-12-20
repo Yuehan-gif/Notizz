@@ -120,7 +120,7 @@ function SortableFolderItem({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            className="z-[70] min-w-[140px] rounded-xl p-1 shadow-xl menu-surface border border-border/30 dialogue-scale-in"
+            className="z-[70] min-w-[140px] rounded-xl p-1 shadow-xl menu-surface border border-border/30 dialog-scale-in"
             sideOffset={4}
             align="end"
           >

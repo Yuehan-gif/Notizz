@@ -351,6 +351,18 @@ export const useStore = create<NotizzState>()(
               )
               .filter((t) => t && t !== 'untitled')
           );
+          const restoredContents = new Set(
+            restoredNotes
+              .map((rn) =>
+                (rn.content || '')
+                  .replace(/<[^>]*>/g, '')
+                  .replace(/\s+/g, ' ')
+                  .trim()
+                  .toLowerCase()
+                  .substring(0, 500)
+              )
+              .filter(Boolean)
+          );
 
           const existingIds = new Set(s.notes.map((n) => n.id));
           const toAdd = restoredNotes.filter((n) => !existingIds.has(n.id));
@@ -359,6 +371,7 @@ export const useStore = create<NotizzState>()(
             notes: [...toAdd, ...s.notes],
             pendingDeletes: s.pendingDeletes.filter((id) => !restoredNcIds.has(id)),
             pendingTitleDeletes: (s.pendingTitleDeletes || []).filter((t) => !restoredTitles.has(t)),
+            pendingContentDeletes: (s.pendingContentDeletes || []).filter((c) => !restoredContents.has(c)),
           };
         }),
 
@@ -452,20 +465,25 @@ export const useStore = create<NotizzState>()(
           pinnedFolders: s.pinnedFolders.filter((f) => f !== name),
           notes: s.notes.map((n) => (n.folder === name ? { ...n, folder: '' } : n)),
           activeView: s.activeView === name ? 'all' : s.activeView,
+          defaultFolder: s.defaultFolder === name ? 'all' : s.defaultFolder,
         })),
 
       renameFolder: (oldName, newName) => {
         const trimmed = newName.trim();
-        if (!trimmed) return;
-        set((s) => ({
-          folders: s.folders.map((f) => (f === oldName ? trimmed : f)),
-          folderOrder: s.folderOrder.map((f) => (f === oldName ? trimmed : f)),
-          pinnedFolders: s.pinnedFolders.map((f) => (f === oldName ? trimmed : f)),
-          notes: s.notes.map((n) =>
-            n.folder === oldName ? { ...n, folder: trimmed } : n,
-          ),
-          activeView: s.activeView === oldName ? trimmed : s.activeView,
-        }));
+        if (!trimmed || trimmed === oldName) return;
+        set((s) => {
+          if (s.folders.includes(trimmed)) return {};
+          return {
+            folders: s.folders.map((f) => (f === oldName ? trimmed : f)),
+            folderOrder: s.folderOrder.map((f) => (f === oldName ? trimmed : f)),
+            pinnedFolders: s.pinnedFolders.map((f) => (f === oldName ? trimmed : f)),
+            notes: s.notes.map((n) =>
+              n.folder === oldName ? { ...n, folder: trimmed } : n,
+            ),
+            activeView: s.activeView === oldName ? trimmed : s.activeView,
+            defaultFolder: s.defaultFolder === oldName ? trimmed : s.defaultFolder,
+          };
+        });
       },
 
       reorderFolders: (ordered) => set({ folderOrder: ordered }),
@@ -688,17 +706,13 @@ export const useStore = create<NotizzState>()(
           return str.trim().toLowerCase();
         };
 
-        // Group notes by normalized title + folder (or normalized content if title is empty/Untitled)
+        // Group notes by normalized title + normalized content + folder
+        // so distinct notes sharing a title (e.g. two "Meeting" notes) are never merged/lost.
         const groupMap = new Map<string, Note[]>();
         for (const n of notes) {
           const normT = normalizeTitle(n.title);
           const normC = stripHtml(n.content || '').substring(0, 500);
-          let key = '';
-          if (normT && normT !== 'untitled') {
-            key = `title:${normT}|||folder:${n.folder || ''}`;
-          } else {
-            key = `content:${normC}|||folder:${n.folder || ''}`;
-          }
+          const key = `title:${normT}|||content:${normC}|||folder:${n.folder || ''}`;
           const group = groupMap.get(key) || [];
           group.push(n);
           groupMap.set(key, group);
@@ -745,14 +759,13 @@ export const useStore = create<NotizzState>()(
               }
             }
           } else if (group.length === 1) {
-            // Check if single note has (2) or _pos... stuck in its title
+            // Only strip internal Nextcloud sync prefixes on unique notes; preserve user titles like "Part (1)"
             const single = group[0];
             const cleanTitleStr = single.title
               .replace(/^_pos[a-z0-9_-]+_ts-?\d+_/i, '')
               .replace(/^_pos[a-z0-9_-]+_/i, '')
               .replace(/^_ts-?\d+_/i, '')
               .replace(/\s*_archived_\s*/gi, '')
-              .replace(/\s*\(\d+\)\s*$/gi, '')
               .trim();
 
             if (cleanTitleStr !== single.title) {
@@ -943,21 +956,23 @@ if (typeof window !== 'undefined') {
       try {
         const parsed = JSON.parse(e.newValue);
         if (parsed?.state) {
-          // Only merge data keys, never overwrite store action functions
-          const {
-            notes, folders, folderOrder, pinnedFolders, activeView,
-            theme, defaultFolder, sortField, sortDirection, checkboxSortMode,
-            ncServerUrl, ncUsername, ncAppPassword, ncSyncMap, ncLastSync,
-            syncInterval, pendingDeletes, advancedToolsEnabled, showNextcloudSync, syncPaused, syncLogs,
-            enableHashtags, activeTag, syncCursor,
-          } = parsed.state;
-          useStore.setState({
-            notes, folders, folderOrder, pinnedFolders, activeView,
-            theme, defaultFolder, sortField, sortDirection, checkboxSortMode,
-            ncServerUrl, ncUsername, ncAppPassword, ncSyncMap, ncLastSync,
-            syncInterval, pendingDeletes, advancedToolsEnabled, showNextcloudSync, syncPaused, syncLogs,
-            enableHashtags, activeTag, syncCursor,
-          });
+          // Only merge defined data keys, never overwrite store action functions or defaults
+          const dataKeys: Array<keyof NotizzState> = [
+            'notes', 'folders', 'folderOrder', 'pinnedFolders', 'activeView',
+            'theme', 'defaultFolder', 'sortField', 'sortDirection', 'checkboxSortMode',
+            'useAbbreviations', 'swipeMode',
+            'ncServerUrl', 'ncUsername', 'ncAppPassword', 'ncSyncMap', 'ncLastSync',
+            'syncInterval', 'pendingDeletes', 'pendingTitleDeletes', 'pendingContentDeletes',
+            'advancedToolsEnabled', 'showNextcloudSync', 'syncPaused', 'syncLogs',
+            'enableHashtags', 'activeTag', 'syncCursor',
+          ];
+          const patch: Partial<NotizzState> = {};
+          for (const key of dataKeys) {
+            if (key in parsed.state && parsed.state[key] !== undefined) {
+              (patch as Record<string, unknown>)[key] = parsed.state[key];
+            }
+          }
+          useStore.setState(patch);
         }
       } catch {
         // ignore parse errors

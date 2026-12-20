@@ -48,15 +48,17 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
     immediatelyRender: false,
   });
 
-  // Populate initial values when note is loaded
+  // Populate initial values once when the modal opens for this noteId
   useEffect(() => {
-    if (!note || !editor) return;
-    setMergedTitle(note.title);
-    setMergedFolder(note.folder);
-    setMergedColor(note.color);
-    setMergedIsPinned(note.isPinned);
-    editor.commands.setContent(note.content);
-  }, [note, editor]);
+    if (!editor) return;
+    const initial = useStore.getState().notes.find((n) => n.id === noteId);
+    if (!initial) return;
+    setMergedTitle(initial.title);
+    setMergedFolder(initial.folder);
+    setMergedColor(initial.color);
+    setMergedIsPinned(initial.isPinned);
+    editor.commands.setContent(initial.content);
+  }, [noteId, editor]);
 
   if (!note || !note.conflict) return null;
 

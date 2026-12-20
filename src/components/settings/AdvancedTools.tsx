@@ -363,7 +363,6 @@ function stripHtml(html: string): string {
 
 function DuplicateFinder() {
   const notes = useStore((s) => s.notes);
-  const deleteNote = useStore((s) => s.deleteNote);
   const [duplicates, setDuplicates] = useState<{ keep: string; remove: string[] }[]>([]);
   const [scanned, setScanned] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -373,12 +372,7 @@ function DuplicateFinder() {
     for (const n of notes) {
       const normT = normalizeTitle(n.title);
       const normC = stripHtml(n.content || '').substring(0, 500);
-      let key = '';
-      if (normT && normT !== 'untitled') {
-        key = `title:${normT}|||folder:${n.folder || ''}`;
-      } else {
-        key = `content:${normC}|||folder:${n.folder || ''}`;
-      }
+      const key = `title:${normT}|||content:${normC}|||folder:${n.folder || ''}`;
       const existing = hashMap.get(key) || [];
       existing.push(n.id);
       hashMap.set(key, existing);
@@ -446,7 +440,7 @@ function DuplicateFinder() {
         <div className="space-y-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
           <p className="text-xs text-amber-300">
             Found <strong>{totalRemovable}</strong> duplicate(s) across <strong>{duplicates.length}</strong> group(s).
-            The oldest version of each note will be kept.
+            The synced, longest, or newest version of each note will be kept.
           </p>
           <div className="flex gap-2">
             <button

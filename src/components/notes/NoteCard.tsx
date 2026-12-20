@@ -9,6 +9,7 @@ import { motion, PanInfo } from 'framer-motion';
 import { cn, abbreviateText, highlightText, highlightHtml } from '@/lib/utils';
 import { showToast } from '@/components/ui/Toast';
 import { useNavigation } from '@/components/layout/NavigationContext';
+import { scheduleNotification, cancelNotification } from '@/utils/notificationScheduler';
 
 interface NoteCardProps {
   note: Note;
@@ -47,8 +48,17 @@ const ALLOWED_INLINE_TAGS = new Set(['STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 
  * Recursively serialise an element's children, keeping only whitelisted inline
  * formatting tags and stripping everything else down to text.
  */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function sanitiseInlineHtml(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
+  if (node.nodeType === Node.TEXT_NODE) return escapeHtml(node.textContent || '');
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
   const el = node as Element;
@@ -202,12 +212,28 @@ export default function NoteCard({
         swipeRef.current = true;
         const wasArchived = note.isArchived;
         toggleArchive(note.id);
+        if (!wasArchived) {
+          void cancelNotification(note.id);
+        } else if (note.reminder && !note.reminderFired) {
+          void scheduleNotification({ ...note, isArchived: false });
+        }
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
           navigator.vibrate(25);
         }
         showToast({
           message: wasArchived ? 'Note restored' : 'Note archived',
-          action: { label: 'Undo', onClick: () => toggleArchive(note.id) },
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              toggleArchive(note.id);
+              const latest = useStore.getState().notes.find((n) => n.id === note.id);
+              if (latest?.isArchived) {
+                void cancelNotification(note.id);
+              } else if (latest?.reminder && !latest.reminderFired) {
+                void scheduleNotification(latest);
+              }
+            },
+          },
           durationMs: 5000,
         });
       }
@@ -217,12 +243,28 @@ export default function NoteCard({
         swipeRef.current = true;
         const wasArchived = note.isArchived;
         toggleArchive(note.id);
+        if (!wasArchived) {
+          void cancelNotification(note.id);
+        } else if (note.reminder && !note.reminderFired) {
+          void scheduleNotification({ ...note, isArchived: false });
+        }
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
           navigator.vibrate(25);
         }
         showToast({
           message: wasArchived ? 'Note restored' : 'Note archived',
-          action: { label: 'Undo', onClick: () => toggleArchive(note.id) },
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              toggleArchive(note.id);
+              const latest = useStore.getState().notes.find((n) => n.id === note.id);
+              if (latest?.isArchived) {
+                void cancelNotification(note.id);
+              } else if (latest?.reminder && !latest.reminderFired) {
+                void scheduleNotification(latest);
+              }
+            },
+          },
           durationMs: 5000,
         });
       }

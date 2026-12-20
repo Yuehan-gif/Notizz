@@ -227,8 +227,21 @@ function sanitizeKeepHtml(html: string): string {
 
   const doc = new DOMParser().parseFromString(html, 'text/html');
 
-  // Remove script/style tags
-  doc.querySelectorAll('script, style, link, meta').forEach((el) => el.remove());
+  // Remove dangerous tags
+  doc.querySelectorAll('script, style, link, meta, iframe, object, embed, form, input, button').forEach((el) => el.remove());
+
+  // Strip inline event handlers and unsafe URL schemes
+  doc.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      const val = attr.value.trim().toLowerCase();
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name);
+      } else if ((name === 'href' || name === 'src') && val.startsWith('javascript:')) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
 
   // Convert <br> tags to proper paragraph breaks where needed
   // Keep's HTML often uses <br> for line breaks within content
@@ -261,7 +274,7 @@ export async function parseGoogleKeepFiles(
   let order = 0;
 
   for (const file of Array.from(files)) {
-    if (!file.name.endsWith('.json')) continue;
+    if (!file.name.toLowerCase().endsWith('.json')) continue;
 
     try {
       const text = await file.text();

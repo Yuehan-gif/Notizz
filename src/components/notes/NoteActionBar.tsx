@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { showToast } from '@/components/ui/Toast';
 import FolderSelect from '@/components/editor/FolderSelect';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
+import { scheduleNotification, cancelNotification } from '@/utils/notificationScheduler';
 
 const COLORS = [
   { key: 'default', label: 'Default' },
@@ -65,12 +66,33 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
   };
 
   const handleArchive = () => {
-    const ids = notes.map((n) => n.id);
-    const anyArchived = notes.some((n) => n.isArchived);
-    ids.forEach((id) => toggleArchive(id));
+    const notesSnapshot = [...notes];
+    const ids = notesSnapshot.map((n) => n.id);
+    const anyArchived = notesSnapshot.some((n) => n.isArchived);
+    notesSnapshot.forEach((n) => {
+      toggleArchive(n.id);
+      if (!n.isArchived) {
+        void cancelNotification(n.id);
+      } else if (n.reminder && !n.reminderFired) {
+        void scheduleNotification({ ...n, isArchived: false });
+      }
+    });
     showToast({
       message: anyArchived ? `${count} note${count > 1 ? 's' : ''} restored` : `${count} note${count > 1 ? 's' : ''} archived`,
-      action: { label: 'Undo', onClick: () => ids.forEach((id) => toggleArchive(id)) },
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          ids.forEach((id) => {
+            toggleArchive(id);
+            const latest = useStore.getState().notes.find((n) => n.id === id);
+            if (latest?.isArchived) {
+              void cancelNotification(id);
+            } else if (latest?.reminder && !latest.reminderFired) {
+              void scheduleNotification(latest);
+            }
+          });
+        },
+      },
       durationMs: 5000,
     });
     onClose();
@@ -79,7 +101,10 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
   const handleConfirmDelete = () => {
     setConfirmDeleteOpen(false);
     const notesToDelete = [...notes];
-    notesToDelete.forEach((n) => deleteNote(n.id));
+    notesToDelete.forEach((n) => {
+      void cancelNotification(n.id);
+      deleteNote(n.id);
+    });
     onClose();
     showToast({
       message: count === 1 ? 'Note deleted' : `${count} notes deleted`,
@@ -87,6 +112,11 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
         label: 'Undo',
         onClick: () => {
           useStore.getState().restoreNotes(notesToDelete);
+          notesToDelete.forEach((n) => {
+            if (n.reminder && !n.reminderFired && !n.isArchived) {
+              void scheduleNotification(n);
+            }
+          });
         },
       },
       durationMs: 5000,

@@ -70,6 +70,12 @@ export default function SettingsContent({ onClose, panelMode = false }: Settings
 
   const isConnected = !!(ncServerUrl && ncUsername && ncAppPassword);
 
+  const defaultViewOptions = useMemo(() => [
+    { value: 'all', label: 'All Notes' },
+    { value: 'archive', label: 'Archive' },
+    ...folders.map((f) => ({ value: f, label: f })),
+  ], [folders]);
+
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -181,11 +187,7 @@ export default function SettingsContent({ onClose, panelMode = false }: Settings
             value={defaultFolder}
             onChange={setDefaultFolder}
             className="max-w-[45%]"
-            options={useMemo(() => [
-              { value: 'all', label: 'All Notes' },
-              { value: 'archive', label: 'Archive' },
-              ...folders.map((f) => ({ value: f, label: f })),
-            ], [folders])}
+            options={defaultViewOptions}
           />
         </div>
 
@@ -607,7 +609,7 @@ export default function SettingsContent({ onClose, panelMode = false }: Settings
 
         <div className="pt-4 border-t border-border/40 flex flex-col items-center gap-1 text-xs text-muted/30 font-medium">
           <span className="tracking-widest uppercase text-[10px]">Notizz App</span>
-          <span className="font-mono">v0.2.4</span>
+          <span className="font-mono">v{process.env.NEXT_PUBLIC_APP_VERSION || '0.2.3'}</span>
         </div>
       </div>
     </>
