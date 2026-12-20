@@ -1,0 +1,145 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import { Bell, Trash2, Calendar, Check, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface ReminderPopoverProps {
+  reminder: number | null;
+  onChange: (timestamp: number | null) => void;
+}
+
+export default function ReminderPopover({ reminder, onChange }: ReminderPopoverProps) {
+  // ISO string local format helper for <input type="datetime-local" />: "YYYY-MM-DDTHH:MM"
+  const getLocalDateTimeString = (timestamp: number | null): string => {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    const tzOffset = date.getTimezoneOffset() * 60000; // in milliseconds
+    const localISOTime = new Date(date.getTime() - tzOffset).toISOString().slice(0, 16);
+    return localISOTime;
+  };
+
+  const [dateVal, setDateVal] = useState(getLocalDateTimeString(reminder));
+  const [open, setOpen] = useState(false);
+
+  // Sync state with prop changes
+  useEffect(() => {
+    setDateVal(getLocalDateTimeString(reminder));
+  }, [reminder, open]);
+
+  const selectedTime = dateVal ? new Date(dateVal).getTime() : null;
+  const isPast = selectedTime !== null && !isNaN(selectedTime) && selectedTime < Date.now();
+
+  const handleSave = () => {
+    if (!dateVal || isPast) return;
+    const timestamp = new Date(dateVal).getTime();
+    if (isNaN(timestamp)) return;
+    onChange(timestamp);
+    setOpen(false);
+  };
+
+  const handleClear = () => {
+    onChange(null);
+    setDateVal('');
+    setOpen(false);
+  };
+
+  const formatReminder = (ts: number): string => {
+    const d = new Date(ts);
+    return d.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  };
+
+  const hasReminder = !!reminder;
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          className={cn(
+            'rounded-xl p-2 transition-all duration-100 active:scale-95 flex items-center gap-1.5',
+            hasReminder
+              ? 'bg-accent/15 text-accent border border-accent/20'
+              : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground'
+          )}
+          aria-label="Set reminder"
+          title={hasReminder ? `Reminder set for ${formatReminder(reminder)}` : 'Note reminder'}
+        >
+          <Bell size={16} className={hasReminder ? 'fill-accent' : ''} />
+          {hasReminder && (
+            <span className="text-[10px] font-semibold hidden sm:inline">
+              {formatReminder(reminder)}
+            </span>
+          )}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          className="z-[70] rounded-2xl p-4 shadow-xl fade-in menu-surface w-72 flex flex-col gap-3 outline-none"
+          sideOffset={8}
+          align="center"
+        >
+          <h4 className="text-sm font-semibold flex items-center gap-2 border-b border-border/10 pb-2">
+            <Calendar size={15} className="text-accent" />
+            Note Reminder
+          </h4>
+
+          {hasReminder && (
+            <div className="text-xs text-muted flex items-center justify-between bg-black/10 dark:bg-black/20 p-2.5 rounded-xl border border-border/10">
+              <span className="truncate max-w-[80%]">Active: {formatReminder(reminder)}</span>
+              <button
+                onClick={handleClear}
+                className="text-red-400 hover:text-red-300 p-0.5 rounded transition-colors"
+                title="Remove reminder"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="reminder-datetime" className="text-[10px] uppercase font-bold text-muted">
+              Choose Date & Time
+            </label>
+            <input
+              id="reminder-datetime"
+              type="datetime-local"
+              value={dateVal}
+              onChange={(e) => setDateVal(e.target.value)}
+              className={cn(
+                "w-full rounded-xl border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:ring-1 text-foreground shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)] placeholder:text-muted/50",
+                isPast
+                  ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/30"
+                  : "border-border focus:border-accent focus:ring-1 focus:ring-accent/30"
+              )}
+            />
+            {isPast && (
+              <span className="text-[10px] text-red-400 font-semibold mt-0.5">
+                Reminder cannot be in the past
+              </span>
+            )}
+          </div>
+
+          <div className="flex gap-2 justify-end mt-2 pt-2 border-t border-border/10">
+            <button
+              onClick={() => setOpen(false)}
+              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-muted hover:text-foreground flex items-center gap-1 transition-colors"
+            >
+              <X size={14} />
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={!dateVal || isPast}
+              className="rounded-xl bg-accent text-accent-fg px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 flex items-center gap-1 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+            >
+              <Check size={14} />
+              Save
+            </button>
+          </div>
+          <Popover.Arrow className="fill-[var(--glass-border)]" />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

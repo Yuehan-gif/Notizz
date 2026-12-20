@@ -1,0 +1,670 @@
+@import "tailwindcss";
+
+/* ================================================================== */
+/*  Design Tokens                                                      */
+/* ================================================================== */
+
+@theme inline {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Semantic color tokens — resolved from CSS custom props */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-surface: var(--srf);
+  --color-surface-hover: var(--srf-hover);
+  --color-border: var(--brd);
+  --color-muted: var(--mut);
+  --color-accent: var(--acc);
+  --color-accent-fg: var(--acc-fg);
+}
+
+/* ================================================================== */
+/*  Theme Variables — Haptic Glass                                     */
+/* ================================================================== */
+
+:root,
+.dark {
+  --bg:        #0f0f14;
+  --fg:        #eaeaf0;
+  --srf:       #181822; /* Solid dark surface */
+  --srf-hover: #222232; /* Solid hover surface */
+  --brd:       rgba(255,255,255,0.08);
+  --brd-hi:    rgba(255,255,255,0.14);  /* top-edge highlight for 3D */
+  --mut:       #8b8b9e;
+  --acc:       #5ebbaa;
+  --acc-fg:    #ffffff;
+
+  /* Shadow palette */
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.2);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.25);
+  --shadow-xl:  0 16px 48px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.3);
+
+  /* Glass tints */
+  --glass-bg:       rgba(255,255,255,0.05);
+  --glass-bg-heavy: rgba(255,255,255,0.08);
+  --glass-border:   rgba(255,255,255,0.10);
+
+  /* Solid surface for menus / popovers / dropdowns */
+  --menu-bg:     #1e1e2a;
+  --menu-border:  rgba(255,255,255,0.12);
+
+  color-scheme: dark;
+}
+
+.light {
+  --bg:        #f0eff4;
+  --fg:        #1a1a2e;
+  --srf:       #ffffff; /* Solid light surface */
+  --srf-hover: #f4f3f7; /* Solid hover surface */
+  --brd:       rgba(0,0,0,0.06);
+  --brd-hi:    rgba(255,255,255,0.85);
+  --mut:       #6e6e82;
+  --acc:       #2d9a84;
+  --acc-fg:    #ffffff;
+
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.05);
+  --shadow-xl:  0 16px 48px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+
+  --glass-bg:       rgba(255,255,255,0.55);
+  --glass-bg-heavy: rgba(255,255,255,0.70);
+  --glass-border:   rgba(255,255,255,0.75);
+
+  /* Solid surface for menus / popovers / dropdowns */
+  --menu-bg:     #ffffff;
+  --menu-border:  rgba(0,0,0,0.10);
+
+  color-scheme: light;
+}
+
+/* ================================================================== */
+/*  Note Colors — Solid (non-transparent)                             */
+/* ================================================================== */
+
+.note-default  { --note-bg: var(--srf); }
+.note-coral    { --note-bg: #5c2426; }
+.note-peach    { --note-bg: #362216; }
+.note-sand     { --note-bg: #2d2817; }
+.note-mint     { --note-bg: #162a22; }
+.note-sage     { --note-bg: #1e2a1b; }
+.note-fog      { --note-bg: #192433; }
+.note-storm    { --note-bg: #221933; }
+
+.light .note-default { --note-bg: var(--srf); }
+.light .note-coral   { --note-bg: #ffcdd2; }
+.light .note-peach   { --note-bg: #ffe0b2; }
+.light .note-sand    { --note-bg: #fff9c4; }
+.light .note-mint    { --note-bg: #c8e6c9; }
+.light .note-sage    { --note-bg: #dcedc8; }
+.light .note-fog     { --note-bg: #bbdefb; }
+.light .note-storm   { --note-bg: #e1bee7; }
+
+/* ================================================================== */
+/*  Base Styles                                                        */
+/* ================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* ================================================================== */
+/*  Glass & 3D Utility Classes                                         */
+/* ================================================================== */
+
+/* Frosted glass surface */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-heavy {
+  background: var(--glass-bg-heavy);
+  backdrop-filter: blur(32px) saturate(1.5);
+  -webkit-backdrop-filter: blur(32px) saturate(1.5);
+  border: 1px solid var(--glass-border);
+}
+
+/* Solid opaque surface for menus, popovers, dropdowns */
+.menu-surface {
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+}
+
+/* 3D raised card — pillow effect */
+.card-3d {
+  background: var(--note-bg, var(--srf));
+  border: 1px solid transparent;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+
+.card-3d:active {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Pinned 3D raised card — higher elevation, floating */
+.card-pinned-3d {
+  background: var(--note-bg, var(--srf));
+  border: 1px solid transparent;
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.44), 0 8px 16px rgba(0, 0, 0, 0.28); /* much deeper double drop shadow */
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+
+.light .card-pinned-3d {
+  border: 1px solid transparent;
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.14), 0 8px 16px rgba(0, 0, 0, 0.07);
+}
+
+.card-pinned-3d:active {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* Elevation Shadows */
+.shadow-down-md {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.light .shadow-down-md {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.shadow-up-md {
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35), 0 -2px 4px rgba(0, 0, 0, 0.2);
+}
+.light .shadow-up-md {
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08), 0 -2px 4px rgba(0, 0, 0, 0.04);
+}
+
+/* ================================================================== */
+/*  Scrollbar                                                          */
+/* ================================================================== */
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--brd);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mut);
+}
+
+/* ================================================================== */
+/*  TipTap Editor Styles                                               */
+/* ================================================================== */
+
+.tiptap {
+  outline: none;
+  min-height: 100%;
+  padding: 0.5rem 0;
+  flex: 1;
+  padding-bottom: 40vh; /* generous tap area below content */
+}
+
+.tiptap p {
+  margin: 0 0 0.35em 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tiptap h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.tiptap h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0 0 0.4rem;
+}
+
+.tiptap h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
+}
+
+.tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+
+.tiptap ul[data-type="taskList"] li > label {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+}
+
+.tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--acc);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.tiptap ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+
+.tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+/* Hide checked items when toggled */
+.tiptap.hide-checked ul[data-type="taskList"] li[data-checked="true"] {
+  display: none;
+}
+
+.tiptap .is-editor-empty:first-child::before {
+  color: var(--mut);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Ordered lists */
+.tiptap ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+  margin: 0.25em 0;
+}
+
+.tiptap ol li {
+  padding: 0.1rem 0;
+}
+
+/* Bullet lists (non-task) */
+.tiptap ul:not([data-type="taskList"]) {
+  list-style: disc;
+  padding-left: 1.5em;
+  margin: 0.25em 0;
+}
+
+/* ================================================================== */
+/*  Note Grid (CSS Grid masonry-like)                                  */
+/* ================================================================== */
+
+.note-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .note-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.625rem;
+  }
+}
+
+/* ================================================================== */
+/*  Transitions & Animations                                           */
+/* ================================================================== */
+
+.sidebar-transition {
+  transition: transform 200ms ease-in-out;
+}
+
+.fade-in {
+  animation: fadeIn 150ms ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Note Editor: Container Transform (FLIP) ──
+ * Uses CSS custom properties set by NoteEditorModal:
+ *   --flip-x, --flip-y   (inset left / top)
+ *   --flip-r, --flip-b   (inset right / bottom)
+ * The outer container animates its insets from the card's rect to
+ * fullscreen. The inner content layer stays at fullscreen size so
+ * text stays at its normal size throughout the animation. overflow:hidden
+ * on the outer container clips the content to card boundaries initially,
+ * revealing more as the card grows.
+ */
+
+.note-editor-overlay {
+  animation: overlayFadeIn 300ms ease-out;
+}
+
+.note-editor-overlay-closing {
+  opacity: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes overlayFadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ── Expand: card → fullscreen (inset animation) ── */
+.note-editor-expand-flip {
+  animation: noteExpandFlip 320ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  will-change: top, left, right, bottom, border-radius;
+}
+
+@keyframes noteExpandFlip {
+  from {
+    top: var(--flip-y);
+    left: var(--flip-x);
+    right: var(--flip-r);
+    bottom: var(--flip-b);
+    border-radius: 1rem;
+  }
+  to {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 0;
+  }
+}
+
+/* ── Collapse: fullscreen → card (exact mirror of expand) ── */
+.note-editor-collapse-flip {
+  animation: noteCollapseFlip 300ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  will-change: top, left, right, bottom, border-radius, opacity;
+}
+
+@keyframes noteCollapseFlip {
+  0% {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 0;
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    top: var(--flip-y);
+    left: var(--flip-x);
+    right: var(--flip-r);
+    bottom: var(--flip-b);
+    border-radius: 1rem;
+    opacity: 0;
+  }
+}
+
+/* ── Preview Card Crossfade (injected via NoteGrid <style>) ── */
+@keyframes cardFadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes cardFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Content crossfade: keeps text visible during collapse ── */
+.note-flip-content-in {
+  animation: flipContentIn 200ms ease-out;
+}
+
+.note-flip-content-out {
+  mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+}
+
+@keyframes flipContentIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Topbar Hidden during FLIP: top bar is completely omitted so text aligns with card ── */
+.note-topbar-hidden {
+  display: none !important;
+  max-height: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+}
+
+.note-topbar-fade-in {
+  animation: topBarFadeIn 250ms ease-out both;
+}
+
+@keyframes topBarFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Fallback (no source card, e.g. FAB new note or desktop) ── */
+.note-editor-expand {
+  animation: noteExpandFallback 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.note-editor-collapse {
+  animation: noteCollapseFallback 300ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes noteExpandFallback {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes noteCollapseFallback {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.92) translateY(16px);
+  }
+}
+
+/* Dialog / modal animations */
+.dialog-overlay {
+  animation: overlayFadeIn 200ms ease-out;
+}
+
+.dialog-scale-in {
+  animation: dialogScaleIn 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes dialogScaleIn {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+/* FAB entrance — bouncier */
+.fab-entrance {
+  animation: fabBounceIn 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes fabBounceIn {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-45deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(0deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* Slide-up entrance */
+.slide-up-enter {
+  animation: slideUp 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Inline dropdown expand from top */
+.dropdown-expand {
+  animation: dropdownExpand 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top;
+}
+
+@keyframes dropdownExpand {
+  from {
+    opacity: 0;
+    scale: 1 0;
+  }
+  to {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+
+/* Dialog close animation */
+.dialog-scale-out {
+  animation: dialogScaleOut 200ms ease-in forwards;
+}
+
+.dialog-overlay-closing {
+  animation: overlayFadeOut 200ms ease-in forwards;
+}
+
+@keyframes dialogScaleOut {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+/* Note card stagger animation */
+.note-card-enter {
+  animation: cardFadeIn 400ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ================================================================== */
+/*  Line Clamp Utilities                                               */
+/* ================================================================== */
+
+.line-clamp-4 {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-6 {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ================================================================== */
+/*  Toast Animations                                                   */
+/* ================================================================== */
+
+.toast-enter {
+  animation: toastSlideUp 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.toast-exit {
+  animation: toastSlideDown 250ms ease-in forwards;
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes toastSlideDown {
+  from {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px) scale(0.95);
+  }
+}
