@@ -7,18 +7,21 @@ const LIST_NODE_NAMES = new Set(['taskList', 'bulletList', 'orderedList']);
 const ITEM_NODE_NAMES = new Set(['taskItem', 'listItem']);
 
 const GRIP_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
-  '<circle cx="9" cy="5" r="1.75"/>' +
-  '<circle cx="15" cy="5" r="1.75"/>' +
-  '<circle cx="9" cy="12" r="1.75"/>' +
-  '<circle cx="15" cy="12" r="1.75"/>' +
-  '<circle cx="9" cy="19" r="1.75"/>' +
-  '<circle cx="15" cy="19" r="1.75"/>' +
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+  '<circle cx="9" cy="5" r="1.8"/>' +
+  '<circle cx="15" cy="5" r="1.8"/>' +
+  '<circle cx="9" cy="12" r="1.8"/>' +
+  '<circle cx="15" cy="12" r="1.8"/>' +
+  '<circle cx="9" cy="19" r="1.8"/>' +
+  '<circle cx="15" cy="19" r="1.8"/>' +
   '</svg>';
 
+const SHIFT_TRANSITION = 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)';
+const SETTLE_DURATION_MS = 160;
+
 interface DragState {
-  pointerId: number;
-  handleEl: HTMLElement;
+  mode: 'touch' | 'mouse';
+  touchId: number | null;
   listEl: HTMLElement;
   listPos: number;
   listTypeName: string;
@@ -28,10 +31,12 @@ interface DragState {
   visiblePmIndices: number[];
   fromVisibleIndex: number;
   toVisibleIndex: number;
-  startY: number;
+  startOffsetY: number; // pointer clientY relative to listEl top at drag start
   draggedHeight: number;
-  itemRects: DOMRect[];
+  itemRelTops: number[]; // top of each visible item relative to listEl top
+  itemHeights: number[];
   dragEl: HTMLElement;
+  indicatorEl: HTMLElement;
   cleanup: () => void;
 }
 
@@ -92,112 +97,41 @@ function resolveListItem(view: EditorView, liEl: HTMLElement) {
   return null;
 }
 
+function computeTargetOffset(drag: DragState): number {
+  const { fromVisibleIndex, toVisibleIndex, itemRelTops, itemHeights, draggedHeight } = drag;
+  if (fromVisibleIndex === toVisibleIndex) return 0;
+
+  if (toVisibleIndex > fromVisibleIndex) {
+    // Move dragged item's bottom to match the bottom of target item
+    const targetBottom = itemRelTops[toVisibleIndex] + itemHeights[toVisibleIndex];
+    const fromBottom = itemRelTops[fromVisibleIndex] + draggedHeight;
+    return targetBottom - fromBottom;
+  }
+
+  // Move dragged item's top to match the top of target item
+  return itemRelTops[toVisibleIndex] - itemRelTops[fromVisibleIndex];
+}
+
+function positionIndicator(drag: DragState) {
+  const { indicatorEl, fromVisibleIndex, toVisibleIndex, itemRelTops, itemHeights } = drag;
+  if (toVisibleIndex === fromVisibleIndex) {
+    indicatorEl.style.opacity = '0';
+    return;
+  }
+
+  const y =
+    toVisibleIndex > fromVisibleIndex
+      ? itemRelTops[toVisibleIndex] + itemHeights[toVisibleIndex]
+      : itemRelTops[toVisibleIndex];
+
+  indicatorEl.style.opacity = '1';
+  indicatorEl.style.transform = `translate3d(0, ${y}px, 0)`;
+}
+
 export const ListDragHandle = Extension.create({
   name: 'listDragHandle',
 
   addProseMirrorPlugins() {
-    let activeDrag: DragState | null = null;
-
-    const resetStyles = (drag: DragState) => {
-      drag.dragEl.classList.remove('is-dragging-list-item');
-      drag.dragEl.style.transform = '';
-      drag.dragEl.style.zIndex = '';
-      for (const el of drag.visibleDomItems) {
-        el.style.transform = '';
-        el.style.transition = '';
-      }
-      drag.listEl.classList.remove('is-list-reordering');
-    };
-
-    const updateShifts = (drag: DragState, deltaY: number) => {
-      drag.dragEl.style.transform = `translateY(${deltaY}px)`;
-
-      const dragCenterY =
-        drag.itemRects[drag.fromVisibleIndex].top +
-        drag.draggedHeight / 2 +
-        deltaY;
-
-      let targetVisibleIndex = drag.fromVisibleIndex;
-      for (let i = 0; i < drag.itemRects.length; i++) {
-        if (i === drag.fromVisibleIndex) continue;
-        const rect = drag.itemRects[i];
-        const midY = rect.top + rect.height / 2;
-        if (drag.fromVisibleIndex < i && dragCenterY > midY) {
-          targetVisibleIndex = i;
-        } else if (drag.fromVisibleIndex > i && dragCenterY < midY) {
-          targetVisibleIndex = i;
-          break;
-        }
-      }
-
-      drag.toVisibleIndex = targetVisibleIndex;
-
-      for (let i = 0; i < drag.visibleDomItems.length; i++) {
-        if (i === drag.fromVisibleIndex) continue;
-        const el = drag.visibleDomItems[i];
-        el.style.transition = 'transform 140ms ease';
-
-        if (
-          drag.fromVisibleIndex < drag.toVisibleIndex &&
-          i > drag.fromVisibleIndex &&
-          i <= drag.toVisibleIndex
-        ) {
-          el.style.transform = `translateY(${-drag.draggedHeight}px)`;
-        } else if (
-          drag.fromVisibleIndex > drag.toVisibleIndex &&
-          i >= drag.toVisibleIndex &&
-          i < drag.fromVisibleIndex
-        ) {
-          el.style.transform = `translateY(${drag.draggedHeight}px)`;
-        } else {
-          el.style.transform = '';
-        }
-      }
-    };
-
-    const finishDrag = (view: EditorView, cancelled: boolean) => {
-      const drag = activeDrag;
-      if (!drag) return;
-      activeDrag = null;
-
-      drag.cleanup();
-      resetStyles(drag);
-
-      if (cancelled || drag.fromVisibleIndex === drag.toVisibleIndex) {
-        return;
-      }
-
-      // Reorder only the visible slots so hidden checked items stay untouched
-      const reorderedVisibleNodes = drag.visiblePmIndices.map(
-        (idx) => drag.allChildren[idx],
-      );
-      const [moved] = reorderedVisibleNodes.splice(drag.fromVisibleIndex, 1);
-      reorderedVisibleNodes.splice(drag.toVisibleIndex, 0, moved);
-
-      const newChildren = [...drag.allChildren];
-      drag.visiblePmIndices.forEach((pmIdx, visibleIdx) => {
-        newChildren[pmIdx] = reorderedVisibleNodes[visibleIdx];
-      });
-
-      const listNodeType = view.state.schema.nodes[drag.listTypeName];
-      if (!listNodeType) return;
-
-      const currentNode = view.state.doc.nodeAt(drag.listPos);
-      if (!currentNode || currentNode.type.name !== drag.listTypeName) return;
-
-      const newListNode = listNodeType.create(drag.listAttrs, newChildren);
-      const tr = view.state.tr.replaceWith(
-        drag.listPos,
-        drag.listPos + currentNode.nodeSize,
-        newListNode,
-      );
-      view.dispatch(tr);
-
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate(15);
-      }
-    };
-
     const pluginKey = new PluginKey<DecorationSet>('listDragHandle');
 
     return [
@@ -210,153 +144,6 @@ export const ListDragHandle = Extension.create({
         props: {
           decorations: (state) => pluginKey.getState(state),
           handleDOMEvents: {
-            pointerdown: (view, event) => {
-              const target = event.target as HTMLElement | null;
-              const handleEl = target?.closest('[data-list-drag-handle]') as HTMLElement | null;
-              if (!handleEl) return false;
-
-              if (activeDrag) {
-                finishDrag(view, true);
-              }
-
-              const liEl = handleEl.closest('li') as HTMLElement | null;
-              const listEl = liEl?.parentElement as HTMLElement | null;
-              if (!liEl || !listEl) return false;
-
-              event.preventDefault();
-              event.stopPropagation();
-
-              // Dismiss mobile keyboard while reordering
-              if (view.dom instanceof HTMLElement) {
-                view.dom.blur();
-              }
-
-              const resolved = resolveListItem(view, liEl);
-              if (!resolved) return true;
-
-              const { listPos, listNode, pmIndex } = resolved;
-              const allChildren: PMNode[] = [];
-              listNode.forEach((child) => allChildren.push(child));
-
-              const domChildren = Array.from(listEl.children).filter(
-                (el): el is HTMLElement => el.tagName === 'LI',
-              );
-
-              // Pair each visible DOM <li> with its real ProseMirror child index
-              const visibleDomItems: HTMLElement[] = [];
-              const visiblePmIndices: number[] = [];
-              const itemRects: DOMRect[] = [];
-              let fromVisibleIndex = -1;
-
-              const count = Math.min(domChildren.length, allChildren.length);
-              for (let i = 0; i < count; i++) {
-                const el = domChildren[i];
-                const isHidden =
-                  el.offsetParent === null ||
-                  window.getComputedStyle(el).display === 'none';
-                if (isHidden) continue;
-
-                if (i === pmIndex) {
-                  fromVisibleIndex = visibleDomItems.length;
-                }
-                visibleDomItems.push(el);
-                visiblePmIndices.push(i);
-                itemRects.push(el.getBoundingClientRect());
-              }
-
-              if (fromVisibleIndex === -1 || visibleDomItems.length < 2) {
-                return true;
-              }
-
-              const pointerId = (event as PointerEvent).pointerId;
-              const startY = (event as PointerEvent).clientY;
-              const draggedHeight = itemRects[fromVisibleIndex].height;
-
-              liEl.classList.add('is-dragging-list-item');
-              liEl.style.zIndex = '20';
-              listEl.classList.add('is-list-reordering');
-
-              try {
-                handleEl.setPointerCapture(pointerId);
-              } catch {
-                // ignore if unsupported
-              }
-
-              const onPointerMove = (e: PointerEvent) => {
-                if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
-                e.preventDefault();
-                updateShifts(activeDrag, e.clientY - activeDrag.startY);
-              };
-
-              const onTouchMove = (e: TouchEvent) => {
-                if (activeDrag) {
-                  e.preventDefault();
-                }
-              };
-
-              const onPointerUp = (e: PointerEvent) => {
-                if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
-                finishDrag(view, false);
-              };
-
-              const onPointerCancel = (e: PointerEvent) => {
-                if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
-                finishDrag(view, true);
-              };
-
-              window.addEventListener('pointermove', onPointerMove, { passive: false });
-              window.addEventListener('touchmove', onTouchMove, { passive: false });
-              window.addEventListener('pointerup', onPointerUp);
-              window.addEventListener('pointercancel', onPointerCancel);
-
-              activeDrag = {
-                pointerId,
-                handleEl,
-                listEl,
-                listPos,
-                listTypeName: listNode.type.name,
-                listAttrs: { ...listNode.attrs },
-                allChildren,
-                visibleDomItems,
-                visiblePmIndices,
-                fromVisibleIndex,
-                toVisibleIndex: fromVisibleIndex,
-                startY,
-                draggedHeight,
-                itemRects,
-                dragEl: liEl,
-                cleanup: () => {
-                  window.removeEventListener('pointermove', onPointerMove);
-                  window.removeEventListener('touchmove', onTouchMove);
-                  window.removeEventListener('pointerup', onPointerUp);
-                  window.removeEventListener('pointercancel', onPointerCancel);
-                  try {
-                    handleEl.releasePointerCapture(pointerId);
-                  } catch {
-                    // ignore
-                  }
-                },
-              };
-
-              return true;
-            },
-            mousedown: (_view, event) => {
-              const target = event.target as HTMLElement | null;
-              if (target?.closest('[data-list-drag-handle]')) {
-                event.preventDefault();
-                event.stopPropagation();
-                return true;
-              }
-              return false;
-            },
-            touchstart: (_view, event) => {
-              const target = event.target as HTMLElement | null;
-              if (target?.closest('[data-list-drag-handle]')) {
-                event.stopPropagation();
-                return true;
-              }
-              return false;
-            },
             click: (_view, event) => {
               const target = event.target as HTMLElement | null;
               if (target?.closest('[data-list-drag-handle]')) {
@@ -368,15 +155,373 @@ export const ListDragHandle = Extension.create({
             },
           },
         },
-        view: () => ({
-          destroy: () => {
-            if (activeDrag) {
-              activeDrag.cleanup();
-              resetStyles(activeDrag);
-              activeDrag = null;
+        view: (editorView) => {
+          let activeDrag: DragState | null = null;
+          let settleTimer: ReturnType<typeof setTimeout> | null = null;
+          let pendingCommit: (() => void) | null = null;
+
+          const flushPendingCommit = () => {
+            if (settleTimer) {
+              clearTimeout(settleTimer);
+              settleTimer = null;
             }
-          },
-        }),
+            if (pendingCommit) {
+              const fn = pendingCommit;
+              pendingCommit = null;
+              fn();
+            }
+          };
+
+          const resetStyles = (drag: DragState) => {
+            drag.dragEl.classList.remove('is-dragging-list-item');
+            drag.dragEl.style.transform = '';
+            drag.dragEl.style.transition = '';
+            drag.dragEl.style.zIndex = '';
+            for (const el of drag.visibleDomItems) {
+              el.style.transform = '';
+              el.style.transition = '';
+            }
+            drag.indicatorEl.remove();
+            drag.listEl.classList.remove('is-list-reordering');
+          };
+
+          const updateShifts = (drag: DragState, clientY: number) => {
+            const listRect = drag.listEl.getBoundingClientRect();
+            const currentOffsetY = clientY - listRect.top;
+            const rawDeltaY = currentOffsetY - drag.startOffsetY;
+
+            // Clamp drag gently within the list bounds (with small overscroll)
+            const firstTop = drag.itemRelTops[0];
+            const lastIdx = drag.itemRelTops.length - 1;
+            const lastBottom = drag.itemRelTops[lastIdx] + drag.itemHeights[lastIdx];
+            const fromTop = drag.itemRelTops[drag.fromVisibleIndex];
+            const minDelta = firstTop - fromTop - 8;
+            const maxDelta = lastBottom - (fromTop + drag.draggedHeight) + 8;
+            const deltaY = Math.max(minDelta, Math.min(maxDelta, rawDeltaY));
+
+            // Keep dragged item locked directly to finger/cursor
+            drag.dragEl.style.transition = 'none';
+            drag.dragEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.015)`;
+
+            const dragCenterY = fromTop + drag.draggedHeight / 2 + deltaY;
+
+            let targetVisibleIndex = drag.fromVisibleIndex;
+            for (let i = 0; i < drag.itemRelTops.length; i++) {
+              if (i === drag.fromVisibleIndex) continue;
+              const midY = drag.itemRelTops[i] + drag.itemHeights[i] / 2;
+              if (drag.fromVisibleIndex < i && dragCenterY > midY) {
+                targetVisibleIndex = i;
+              } else if (drag.fromVisibleIndex > i && dragCenterY < midY) {
+                targetVisibleIndex = i;
+                break;
+              }
+            }
+
+            if (targetVisibleIndex !== drag.toVisibleIndex) {
+              drag.toVisibleIndex = targetVisibleIndex;
+              if (typeof navigator !== 'undefined' && navigator.vibrate) {
+                navigator.vibrate(8);
+              }
+            }
+
+            positionIndicator(drag);
+
+            for (let i = 0; i < drag.visibleDomItems.length; i++) {
+              if (i === drag.fromVisibleIndex) continue;
+              const el = drag.visibleDomItems[i];
+              el.style.transition = SHIFT_TRANSITION;
+
+              if (
+                drag.fromVisibleIndex < drag.toVisibleIndex &&
+                i > drag.fromVisibleIndex &&
+                i <= drag.toVisibleIndex
+              ) {
+                el.style.transform = `translate3d(0, ${-drag.draggedHeight}px, 0)`;
+              } else if (
+                drag.fromVisibleIndex > drag.toVisibleIndex &&
+                i >= drag.toVisibleIndex &&
+                i < drag.fromVisibleIndex
+              ) {
+                el.style.transform = `translate3d(0, ${drag.draggedHeight}px, 0)`;
+              } else {
+                el.style.transform = 'translate3d(0, 0, 0)';
+              }
+            }
+          };
+
+          const commitReorder = (drag: DragState) => {
+            resetStyles(drag);
+
+            if (drag.fromVisibleIndex === drag.toVisibleIndex) return;
+
+            const reorderedVisibleNodes = drag.visiblePmIndices.map(
+              (idx) => drag.allChildren[idx],
+            );
+            const [moved] = reorderedVisibleNodes.splice(drag.fromVisibleIndex, 1);
+            reorderedVisibleNodes.splice(drag.toVisibleIndex, 0, moved);
+
+            const newChildren = [...drag.allChildren];
+            drag.visiblePmIndices.forEach((pmIdx, visibleIdx) => {
+              newChildren[pmIdx] = reorderedVisibleNodes[visibleIdx];
+            });
+
+            const listNodeType = editorView.state.schema.nodes[drag.listTypeName];
+            if (!listNodeType) return;
+
+            const currentNode = editorView.state.doc.nodeAt(drag.listPos);
+            if (!currentNode || currentNode.type.name !== drag.listTypeName) return;
+
+            const newListNode = listNodeType.create(drag.listAttrs, newChildren);
+            const tr = editorView.state.tr.replaceWith(
+              drag.listPos,
+              drag.listPos + currentNode.nodeSize,
+              newListNode,
+            );
+            editorView.dispatch(tr);
+          };
+
+          const finishDrag = (cancelled: boolean) => {
+            const drag = activeDrag;
+            if (!drag) return;
+            activeDrag = null;
+            drag.cleanup();
+
+            if (cancelled) {
+              // Snap back smoothly
+              drag.toVisibleIndex = drag.fromVisibleIndex;
+              drag.indicatorEl.style.opacity = '0';
+              for (const el of drag.visibleDomItems) {
+                el.style.transition = SHIFT_TRANSITION;
+                el.style.transform = 'translate3d(0, 0, 0)';
+              }
+              pendingCommit = () => resetStyles(drag);
+              settleTimer = setTimeout(flushPendingCommit, SETTLE_DURATION_MS);
+              return;
+            }
+
+            if (typeof navigator !== 'undefined' && navigator.vibrate) {
+              navigator.vibrate(15);
+            }
+
+            // Smooth settle animation into target slot before committing DOM reorder
+            const targetOffset = computeTargetOffset(drag);
+            drag.indicatorEl.style.opacity = '0';
+            drag.dragEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity ${SETTLE_DURATION_MS}ms ease`;
+            drag.dragEl.style.transform = `translate3d(0, ${targetOffset}px, 0) scale(1)`;
+            drag.dragEl.style.opacity = '1';
+
+            pendingCommit = () => {
+              drag.dragEl.style.opacity = '';
+              commitReorder(drag);
+            };
+            settleTimer = setTimeout(flushPendingCommit, SETTLE_DURATION_MS);
+          };
+
+          const startDrag = (
+            mode: 'touch' | 'mouse',
+            handleEl: HTMLElement,
+            clientY: number,
+            touchId: number | null,
+          ): boolean => {
+            flushPendingCommit();
+            if (activeDrag) {
+              finishDrag(true);
+              flushPendingCommit();
+            }
+
+            const liEl = handleEl.closest('li') as HTMLElement | null;
+            const listEl = liEl?.parentElement as HTMLElement | null;
+            if (!liEl || !listEl) return false;
+
+            const resolved = resolveListItem(editorView, liEl);
+            if (!resolved) return false;
+
+            const { listPos, listNode, pmIndex } = resolved;
+            const allChildren: PMNode[] = [];
+            listNode.forEach((child) => allChildren.push(child));
+
+            const domChildren = Array.from(listEl.children).filter(
+              (el): el is HTMLElement => el.tagName === 'LI',
+            );
+
+            const listRect = listEl.getBoundingClientRect();
+            const visibleDomItems: HTMLElement[] = [];
+            const visiblePmIndices: number[] = [];
+            const itemRelTops: number[] = [];
+            const itemHeights: number[] = [];
+            let fromVisibleIndex = -1;
+
+            const count = Math.min(domChildren.length, allChildren.length);
+            for (let i = 0; i < count; i++) {
+              const el = domChildren[i];
+              if (window.getComputedStyle(el).display === 'none') continue;
+
+              const rect = el.getBoundingClientRect();
+              if (i === pmIndex) {
+                fromVisibleIndex = visibleDomItems.length;
+              }
+              visibleDomItems.push(el);
+              visiblePmIndices.push(i);
+              itemRelTops.push(rect.top - listRect.top);
+              itemHeights.push(rect.height);
+            }
+
+            if (fromVisibleIndex === -1 || visibleDomItems.length < 2) {
+              return false;
+            }
+
+            const draggedHeight = itemHeights[fromVisibleIndex];
+            const indicatorEl = document.createElement('div');
+            indicatorEl.className = 'list-drag-indicator';
+            indicatorEl.setAttribute('aria-hidden', 'true');
+            indicatorEl.style.opacity = '0';
+
+            listEl.classList.add('is-list-reordering');
+            listEl.appendChild(indicatorEl);
+
+            liEl.classList.add('is-dragging-list-item');
+            liEl.style.zIndex = '25';
+            liEl.style.transition = 'none';
+            liEl.style.transform = 'translate3d(0, 0, 0) scale(1.015)';
+
+            if (typeof navigator !== 'undefined' && navigator.vibrate) {
+              navigator.vibrate(15);
+            }
+
+            let cleanup = () => {};
+
+            if (mode === 'touch') {
+              const onTouchMove = (e: TouchEvent) => {
+                if (!activeDrag || activeDrag.mode !== 'touch') return;
+                const touch = Array.from(e.touches).find(
+                  (t) => t.identifier === activeDrag?.touchId,
+                );
+                if (!touch) return;
+                e.preventDefault();
+                updateShifts(activeDrag, touch.clientY);
+              };
+
+              const onTouchEnd = (e: TouchEvent) => {
+                if (!activeDrag || activeDrag.mode !== 'touch') return;
+                const ended = Array.from(e.changedTouches).some(
+                  (t) => t.identifier === activeDrag?.touchId,
+                );
+                if (ended) finishDrag(false);
+              };
+
+              const onTouchCancel = () => {
+                if (!activeDrag || activeDrag.mode !== 'touch') return;
+                finishDrag(true);
+              };
+
+              window.addEventListener('touchmove', onTouchMove, { passive: false });
+              window.addEventListener('touchend', onTouchEnd, { passive: false });
+              window.addEventListener('touchcancel', onTouchCancel);
+
+              cleanup = () => {
+                window.removeEventListener('touchmove', onTouchMove);
+                window.removeEventListener('touchend', onTouchEnd);
+                window.removeEventListener('touchcancel', onTouchCancel);
+              };
+            } else {
+              const onMouseMove = (e: MouseEvent) => {
+                if (!activeDrag || activeDrag.mode !== 'mouse') return;
+                e.preventDefault();
+                updateShifts(activeDrag, e.clientY);
+              };
+
+              const onMouseUp = () => {
+                if (!activeDrag || activeDrag.mode !== 'mouse') return;
+                finishDrag(false);
+              };
+
+              window.addEventListener('mousemove', onMouseMove);
+              window.addEventListener('mouseup', onMouseUp);
+
+              cleanup = () => {
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+              };
+            }
+
+            activeDrag = {
+              mode,
+              touchId,
+              listEl,
+              listPos,
+              listTypeName: listNode.type.name,
+              listAttrs: { ...listNode.attrs },
+              allChildren,
+              visibleDomItems,
+              visiblePmIndices,
+              fromVisibleIndex,
+              toVisibleIndex: fromVisibleIndex,
+              startOffsetY: clientY - listRect.top,
+              draggedHeight,
+              itemRelTops,
+              itemHeights,
+              dragEl: liEl,
+              indicatorEl,
+              cleanup,
+            };
+
+            return true;
+          };
+
+          const handleTouchStart = (e: TouchEvent) => {
+            const target = e.target as HTMLElement | null;
+            const handleEl = target?.closest('[data-list-drag-handle]') as HTMLElement | null;
+            if (!handleEl) return;
+            const touch = e.changedTouches[0];
+            if (!touch) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            startDrag('touch', handleEl, touch.clientY, touch.identifier);
+          };
+
+          const handleMouseDown = (e: MouseEvent) => {
+            if (e.button !== 0) return;
+            const target = e.target as HTMLElement | null;
+            const handleEl = target?.closest('[data-list-drag-handle]') as HTMLElement | null;
+            if (!handleEl) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            startDrag('mouse', handleEl, e.clientY, null);
+          };
+
+          editorView.dom.addEventListener('touchstart', handleTouchStart, {
+            capture: true,
+            passive: false,
+          });
+          editorView.dom.addEventListener('mousedown', handleMouseDown, {
+            capture: true,
+          });
+
+          return {
+            destroy: () => {
+              editorView.dom.removeEventListener('touchstart', handleTouchStart, {
+                capture: true,
+              });
+              editorView.dom.removeEventListener('mousedown', handleMouseDown, {
+                capture: true,
+              });
+              if (activeDrag) {
+                activeDrag.cleanup();
+                resetStyles(activeDrag);
+                activeDrag = null;
+              }
+              if (settleTimer) {
+                clearTimeout(settleTimer);
+                settleTimer = null;
+              }
+              pendingCommit = null;
+            },
+          };
+        },
       }),
     ];
   },

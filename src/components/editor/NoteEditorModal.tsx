@@ -12,7 +12,6 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useStore } from '@/store/useStore';
 import { cn } from '@/lib/utils';
 import { syncWithNextcloud } from '@/utils/nextcloudSync';
-import { AndroidInputFix } from '@/lib/androidInputFix';
 import { ListDragHandle } from '@/lib/listDragHandle';
 import { registerBackHandler } from '@/lib/backHandler';
 import { useSelectionAutoScroll } from '@/hooks/useSelectionAutoScroll';
@@ -113,7 +112,6 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
       Placeholder.configure({
         placeholder: 'Start typing…',
       }),
-      AndroidInputFix,
       ListDragHandle,
     ],
     content: note?.content ?? '',
