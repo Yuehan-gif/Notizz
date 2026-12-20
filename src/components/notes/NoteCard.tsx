@@ -32,13 +32,18 @@ type ChecklistBlock = {
   items: { text: string; checked: boolean }[];
 };
 
+type ListBlock = {
+  kind: 'bullet' | 'ordered';
+  items: { html: string }[];
+};
+
 type TextBlock = {
   kind: 'text';
   /** Sanitised HTML snippet preserving <strong>, <em>, <u>, <s> */
   html: string;
 };
 
-type PreviewBlock = ChecklistBlock | TextBlock;
+type PreviewBlock = ChecklistBlock | ListBlock | TextBlock;
 
 /* ── Allowed inline tags for formatting ── */
 
@@ -106,6 +111,24 @@ function parsePreviewBlocks(
       });
       if (items.length > 0) {
         blocks.push({ kind: 'checklist', items: items.slice(0, 8) });
+      }
+      continue;
+    }
+
+    if (child.tagName === 'UL' || child.tagName === 'OL') {
+      const items: { html: string }[] = [];
+      Array.from(child.children)
+        .filter((el) => el.tagName === 'LI')
+        .forEach((li) => {
+          const text = (li.textContent || '').trim();
+          if (!text) return;
+          items.push({ html: sanitiseInlineHtml(li).trim() });
+        });
+      if (items.length > 0) {
+        blocks.push({
+          kind: child.tagName === 'OL' ? 'ordered' : 'bullet',
+          items: items.slice(0, 8),
+        });
       }
       continue;
     }
@@ -378,6 +401,32 @@ export default function NoteCard({
                       </li>
                     ))}
                   </ul>
+                );
+              }
+
+              if (block.kind !== 'text') {
+                const Tag = block.kind === 'ordered' ? 'ol' : 'ul';
+                return (
+                  <Tag key={bIdx} className="space-y-1 mb-1.5">
+                    {block.items.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        {block.kind === 'ordered' ? (
+                          <span className="mt-px w-4 flex-shrink-0 text-right text-xs font-medium text-muted tabular-nums">
+                            {i + 1}.
+                          </span>
+                        ) : (
+                          <span
+                            className="mt-[0.45rem] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted"
+                            aria-hidden
+                          />
+                        )}
+                        <span
+                          className="leading-snug break-words truncate"
+                          dangerouslySetInnerHTML={{ __html: highlightHtml(item.html, searchQuery) }}
+                        />
+                      </li>
+                    ))}
+                  </Tag>
                 );
               }
 
