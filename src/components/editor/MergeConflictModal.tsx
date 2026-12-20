@@ -211,7 +211,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
             {/* Editor Container */}
             <div className={cn(
               `note-${mergedColor}`,
-              "rounded-2xl border border-border/10 overflow-hidden flex flex-col bg-background/5 p-4 gap-3 shadow-inner"
+              "rounded-2xl border border-border/10 flex flex-col bg-background/5 p-4 gap-3 shadow-inner"
             )}>
               <input
                 type="text"

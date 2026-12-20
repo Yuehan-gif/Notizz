@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import * as Select from '@radix-ui/react-select';
+import { useState, useRef, useEffect } from 'react';
 import { FolderOpen, ChevronDown, Check, Plus } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cn } from '@/lib/utils';
@@ -35,142 +34,228 @@ export default function FolderSelect({
   const [isCreating, setIsCreating] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [open, setOpen] = useState(false);
+  const [isElevated, setIsElevated] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const setDropdownOpen = (next: boolean) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (next) {
+      setIsElevated(true);
+      setOpen(true);
+    } else {
+      setOpen(false);
+      // Wait for collapse animation before lowering z-index and resetting create input
+      closeTimerRef.current = setTimeout(() => {
+        setIsElevated(false);
+        setIsCreating(false);
+        setNewFolderName('');
+        closeTimerRef.current = null;
+      }, 220);
+    }
+  };
+
+  // Close on outside click or Escape
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isCreating) {
+          setIsCreating(false);
+          setNewFolderName('');
+        } else {
+          setDropdownOpen(false);
+        }
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, isCreating]);
+
+  useEffect(() => {
+    if (isCreating && open && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isCreating, open]);
+
+  const handleSelect = (folderValue: string) => {
+    onChange(folderValue);
+    setDropdownOpen(false);
+  };
 
   const handleCreateFolder = () => {
     const trimmed = newFolderName.trim();
     if (trimmed) {
       addFolder(trimmed);
       onChange(trimmed);
-      setNewFolderName('');
-      setIsCreating(false);
-      setOpen(false);
+      setDropdownOpen(false);
     }
   };
 
-  const displayText = isMixed
-    ? 'Mixed'
-    : value || 'None';
+  const displayText = isMixed ? 'Mixed' : value || 'None';
+  const renderedLabel = expand ? displayText : truncateFolder(displayText);
+
+  // Exclude the currently displayed option from the list below so it is not duplicated
+  const showNoneOption = isMixed || value !== '';
+  const otherFolders = isMixed ? folders : folders.filter((f) => f !== value);
 
   return (
-    <Select.Root
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (!o) {
-          setIsCreating(false);
-          setNewFolderName('');
-        }
-      }}
-      value={isMixed ? '__mixed__' : value || '__none__'}
-      onValueChange={(v) => {
-        if (v === '__create__') return;
-        onChange(v === '__none__' ? '' : v);
-      }}
+    <div
+      ref={containerRef}
+      className={cn(
+        'relative',
+        expand ? 'w-full max-w-[220px]' : 'max-w-[140px]',
+        isElevated && 'z-40',
+        className,
+      )}
     >
-      <Select.Trigger
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs text-muted transition-all duration-100 active:scale-95 hover:bg-surface-hover hover:text-foreground outline-none border border-border/20 bg-surface-hover/30',
-          expand ? 'w-full max-w-[220px] justify-between' : 'max-w-[140px]',
-          className,
-        )}
-        aria-label="Select folder"
-        title={isMixed ? 'Multiple folders' : value || 'No folder'}
+      {/* Invisible spacer reserves exact closed width & height so layout never shifts */}
+      <div
+        className="invisible flex w-full items-center justify-between gap-1.5 border border-transparent px-2.5 py-1.5 text-xs font-medium whitespace-nowrap"
+        aria-hidden="true"
       >
-        <FolderOpen size={14} className="flex-shrink-0 text-accent" />
-        <span className="truncate text-xs flex-1 text-left font-medium">
-          {expand ? displayText : truncateFolder(displayText)}
-        </span>
-        <ChevronDown size={12} className="flex-shrink-0 opacity-70" />
-      </Select.Trigger>
+        <FolderOpen size={14} className="flex-shrink-0" />
+        <span className="truncate flex-1 text-left">{renderedLabel}</span>
+        <ChevronDown size={12} className="flex-shrink-0" />
+      </div>
 
-      <Select.Portal>
-        <Select.Content
-          className="z-[70] min-w-[180px] overflow-hidden rounded-2xl shadow-xl dialog-scale-in menu-surface border border-border/30"
-          position="popper"
-          sideOffset={8}
+      {/* Single unified morphing container — same background & border top to bottom */}
+      <div
+        className={cn(
+          'absolute left-0 right-0 top-0 overflow-hidden rounded-xl border border-[var(--menu-border)] bg-[var(--menu-bg)]',
+          'transition-[box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+          open ? 'shadow-xl' : 'shadow-none',
+        )}
+      >
+        {/* Selected folder header (never shrinks like a pressed button) */}
+        <button
+          type="button"
+          onClick={() => setDropdownOpen(!open)}
+          aria-expanded={open}
+          aria-label="Select folder"
+          title={isMixed ? 'Multiple folders' : value || 'No folder'}
+          className="flex w-full items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs text-foreground outline-none cursor-pointer"
         >
-          <Select.Viewport className="p-1 space-y-0.5">
-            {isMixed && (
-              <Select.Item
-                value="__mixed__"
-                disabled
-                className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-muted italic outline-none"
-              >
-                <Select.ItemText>Mixed folders</Select.ItemText>
-              </Select.Item>
+          <FolderOpen size={14} className="flex-shrink-0 text-accent" />
+          <span className={cn('truncate text-xs flex-1 text-left font-medium', isMixed && 'italic')}>
+            {renderedLabel}
+          </span>
+          <ChevronDown
+            size={12}
+            className={cn(
+              'flex-shrink-0 text-muted transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+              open && 'rotate-180',
             )}
+          />
+        </button>
 
-            <Select.Item
-              value="__none__"
-              className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs outline-none hover:bg-surface-hover data-[highlighted]:bg-surface-hover font-medium"
-            >
-              <Select.ItemText>None</Select.ItemText>
-              <Select.ItemIndicator>
-                <Check size={14} className="text-accent" />
-              </Select.ItemIndicator>
-            </Select.Item>
-
-            {folders.map((f) => (
-              <Select.Item
-                key={f}
-                value={f}
-                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs outline-none hover:bg-surface-hover data-[highlighted]:bg-surface-hover font-medium"
-              >
-                <Select.ItemText>{f}</Select.ItemText>
-                <Select.ItemIndicator>
-                  <Check size={14} className="text-accent" />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-
-            {/* Create New Folder Row at the bottom */}
-            <div className="border-t border-border/20 pt-1 mt-1">
-              {isCreating ? (
-                <div className="flex items-center gap-1.5 px-2 py-1">
-                  <input
-                    type="text"
-                    autoFocus
-                    value={newFolderName}
-                    onChange={(e) => setNewFolderName(e.target.value)}
-                    placeholder="Folder name..."
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleCreateFolder();
-                      } else if (e.key === 'Escape') {
-                        setIsCreating(false);
-                      }
-                    }}
-                    className="w-full rounded-xl bg-surface border border-accent/40 px-2.5 py-1 text-xs text-foreground outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleCreateFolder}
-                    className="shrink-0 rounded-xl bg-accent px-2 py-1 text-xs font-semibold text-accent-fg hover:opacity-90 active:scale-95"
-                  >
-                    <Check size={14} />
-                  </button>
-                </div>
-              ) : (
+        {/* Smoothly expanding / retracting options panel (excludes selected folder) */}
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+            open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none',
+          )}
+          aria-hidden={!open}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="max-h-60 overflow-y-auto">
+              {showNoneOption && (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsCreating(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-accent hover:bg-accent/10 transition-colors"
+                  tabIndex={open ? 0 : -1}
+                  onClick={() => handleSelect('')}
+                  className="flex w-full items-center border-t border-border/30 px-2.5 py-2 text-xs font-medium text-left text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
                 >
-                  <Plus size={14} />
-                  New Folder
+                  <span className="truncate">None</span>
                 </button>
               )}
+
+              {otherFolders.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  tabIndex={open ? 0 : -1}
+                  onClick={() => handleSelect(f)}
+                  className="flex w-full items-center border-t border-border/30 px-2.5 py-2 text-xs font-medium text-left text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="truncate">{f}</span>
+                </button>
+              ))}
+
+              {/* Create New Folder Row at the bottom */}
+              <div className="border-t border-border/30">
+                {isCreating ? (
+                  <div className="flex items-center gap-1.5 p-1.5">
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={newFolderName}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      placeholder="Folder name..."
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleCreateFolder();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsCreating(false);
+                          setNewFolderName('');
+                        }
+                      }}
+                      className="min-w-0 flex-1 rounded-lg bg-surface border border-accent/40 px-2 py-1 text-xs text-foreground outline-none"
+                    />
+                    <button
+                      type="button"
+                      tabIndex={open ? 0 : -1}
+                      onClick={handleCreateFolder}
+                      className="shrink-0 rounded-lg bg-accent px-1.5 py-1 text-xs font-semibold text-accent-fg hover:opacity-90"
+                      aria-label="Create folder"
+                    >
+                      <Check size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    tabIndex={open ? 0 : -1}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsCreating(true);
+                    }}
+                    className="flex w-full items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-accent hover:bg-accent/10 transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} className="shrink-0" />
+                    <span className="truncate">New Folder</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
-
