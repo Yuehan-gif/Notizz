@@ -13,6 +13,7 @@ import { useStore } from '@/store/useStore';
 import { cn } from '@/lib/utils';
 import { syncWithNextcloud } from '@/utils/nextcloudSync';
 import { ListDragHandle } from '@/lib/listDragHandle';
+import { AndroidGboardGuard } from '@/lib/androidGboardGuard';
 import { registerBackHandler } from '@/lib/backHandler';
 import { useSelectionAutoScroll } from '@/hooks/useSelectionAutoScroll';
 import { EditorTopBar, EditorBottomBar } from './EditorBars';
@@ -112,6 +113,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
       Placeholder.configure({
         placeholder: 'Start typing…',
       }),
+      AndroidGboardGuard,
       ListDragHandle,
     ],
     content: note?.content ?? '',
@@ -288,24 +290,25 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
   });
 
   // Sync showCheckedItems class on the editor root
+  const showCheckedItems = note?.showCheckedItems ?? true;
   useEffect(() => {
-    if (!editor || !note) return;
+    if (!editor) return;
     const el = editor.view.dom;
-    if (note.showCheckedItems) {
+    if (showCheckedItems) {
       el.classList.remove('hide-checked');
     } else {
       el.classList.add('hide-checked');
     }
-  }, [editor, note]);
+  }, [editor, showCheckedItems]);
 
   // Sort checked items to bottom when checkboxSortMode is 'move'
   useEffect(() => {
-    if (!editor || !note || checkboxSortMode !== 'move') return;
+    if (!editor || checkboxSortMode !== 'move') return;
 
     let isSorting = false; // Guard against recursive transactions
 
-    const handleTransaction = () => {
-      if (isSorting) return; // Prevent re-entry from our own sort dispatch
+    const handleTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+      if (isSorting || !transaction.docChanged) return; // Skip cursor/meta-only transactions
 
       const { doc } = editor.state;
       let needsSort = false;
@@ -374,7 +377,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
     return () => {
       editor.off('transaction', handleTransaction);
     };
-  }, [editor, checkboxSortMode, note]);
+  }, [editor, checkboxSortMode]);
 
   // Auto-focus title for new notes
   useEffect(() => {

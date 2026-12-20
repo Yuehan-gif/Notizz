@@ -19,38 +19,99 @@ const GRIP_SVG =
 const SHIFT_TRANSITION = 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)';
 const SETTLE_DURATION_MS = 160;
 
-interface DragState {
+interface DragVisualState {
+  listPos: number;
+  visiblePmIndices: number[];
+  fromVisibleIndex: number;
+  toVisibleIndex: number;
+  draggedHeight: number;
+  targetSlotOffset: number;
+}
+
+interface DragPluginState {
+  decos: DecorationSet;
+  visual: DragVisualState | null;
+}
+
+interface ActiveDrag {
   mode: 'touch' | 'mouse';
   touchId: number | null;
-  listEl: HTMLElement;
   listPos: number;
   listTypeName: string;
   listAttrs: Record<string, unknown>;
   allChildren: PMNode[];
-  visibleDomItems: HTMLElement[];
   visiblePmIndices: number[];
   fromVisibleIndex: number;
   toVisibleIndex: number;
-  startOffsetY: number; // pointer clientY relative to listEl top at drag start
+  startClientY: number;
+  startListTop: number;
   draggedHeight: number;
-  itemRelTops: number[]; // top of each visible item relative to listEl top
+  itemRelTops: number[];
   itemHeights: number[];
-  dragEl: HTMLElement;
+  listEl: HTMLElement;
+  overlayEl: HTMLElement;
   indicatorEl: HTMLElement;
   cleanup: () => void;
 }
 
-function buildDecorations(doc: PMNode): DecorationSet {
+const pluginKey = new PluginKey<DragPluginState>('listDragHandle');
+
+function buildDecorations(doc: PMNode, visual: DragVisualState | null): DecorationSet {
   const decorations: Decoration[] = [];
+  const draggedListNode = visual ? doc.nodeAt(visual.listPos) : null;
+
+  // Map each direct child position inside the dragged list to its child index
+  let childIndexByPos: Map<number, number> | null = null;
+  if (visual && draggedListNode) {
+    childIndexByPos = new Map();
+    let childPos = visual.listPos + 1;
+    for (let i = 0; i < draggedListNode.childCount; i++) {
+      childIndexByPos.set(childPos, i);
+      childPos += draggedListNode.child(i).nodeSize;
+    }
+  }
 
   doc.descendants((node, pos) => {
     if (!ITEM_NODE_NAMES.has(node.type.name)) return;
 
-    decorations.push(
-      Decoration.node(pos, pos + node.nodeSize, {
-        class: 'draggable-list-item',
-      }),
-    );
+    let className = 'draggable-list-item';
+    let styleAttr: string | undefined;
+
+    if (visual && childIndexByPos) {
+      const childIdx = childIndexByPos.get(pos);
+      if (childIdx !== undefined) {
+        const visibleIdx = visual.visiblePmIndices.indexOf(childIdx);
+        if (visibleIdx !== -1) {
+          const { fromVisibleIndex, toVisibleIndex, draggedHeight, targetSlotOffset } = visual;
+
+          if (visibleIdx === fromVisibleIndex) {
+            className = 'draggable-list-item is-list-drag-source';
+            styleAttr = `transform: translate3d(0, ${targetSlotOffset}px, 0); transition: ${SHIFT_TRANSITION};`;
+          } else if (
+            fromVisibleIndex < toVisibleIndex &&
+            visibleIdx > fromVisibleIndex &&
+            visibleIdx <= toVisibleIndex
+          ) {
+            styleAttr = `transform: translate3d(0, ${-draggedHeight}px, 0); transition: ${SHIFT_TRANSITION};`;
+          } else if (
+            fromVisibleIndex > toVisibleIndex &&
+            visibleIdx >= toVisibleIndex &&
+            visibleIdx < fromVisibleIndex
+          ) {
+            styleAttr = `transform: translate3d(0, ${draggedHeight}px, 0); transition: ${SHIFT_TRANSITION};`;
+          } else {
+            styleAttr = `transform: translate3d(0, 0, 0); transition: ${SHIFT_TRANSITION};`;
+          }
+        }
+      }
+    }
+
+    const attrs: Record<string, string> = { class: className };
+    if (styleAttr) {
+      attrs.style = styleAttr;
+    }
+
+    decorations.push(Decoration.node(pos, pos + node.nodeSize, attrs));
 
     const widgetPos = pos + node.nodeSize - 1;
     decorations.push(
@@ -97,56 +158,128 @@ function resolveListItem(view: EditorView, liEl: HTMLElement) {
   return null;
 }
 
-function computeTargetOffset(drag: DragState): number {
-  const { fromVisibleIndex, toVisibleIndex, itemRelTops, itemHeights, draggedHeight } = drag;
+function computeTargetOffset(
+  fromVisibleIndex: number,
+  toVisibleIndex: number,
+  itemRelTops: number[],
+  itemHeights: number[],
+  draggedHeight: number,
+): number {
   if (fromVisibleIndex === toVisibleIndex) return 0;
 
   if (toVisibleIndex > fromVisibleIndex) {
-    // Move dragged item's bottom to match the bottom of target item
     const targetBottom = itemRelTops[toVisibleIndex] + itemHeights[toVisibleIndex];
     const fromBottom = itemRelTops[fromVisibleIndex] + draggedHeight;
     return targetBottom - fromBottom;
   }
 
-  // Move dragged item's top to match the top of target item
   return itemRelTops[toVisibleIndex] - itemRelTops[fromVisibleIndex];
 }
 
-function positionIndicator(drag: DragState) {
-  const { indicatorEl, fromVisibleIndex, toVisibleIndex, itemRelTops, itemHeights } = drag;
-  if (toVisibleIndex === fromVisibleIndex) {
-    indicatorEl.style.opacity = '0';
-    return;
+function createOverlay(
+  view: EditorView,
+  listEl: HTMLElement,
+  liEl: HTMLElement,
+  liRect: DOMRect,
+): HTMLElement {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'list-drag-overlay';
+
+  // Copy active theme & note color class so the floating card matches the editor
+  const noteHost = view.dom.closest('[class*="note-"]');
+  if (noteHost) {
+    const noteClass = Array.from(noteHost.classList).find((c) => /^note-[a-z]+$/.test(c));
+    if (noteClass) wrapper.classList.add(noteClass);
+  }
+  if (document.documentElement.classList.contains('light')) {
+    wrapper.classList.add('light');
   }
 
-  const y =
-    toVisibleIndex > fromVisibleIndex
-      ? itemRelTops[toVisibleIndex] + itemHeights[toVisibleIndex]
-      : itemRelTops[toVisibleIndex];
+  wrapper.style.left = `${liRect.left}px`;
+  wrapper.style.top = `${liRect.top}px`;
+  wrapper.style.width = `${liRect.width}px`;
+  wrapper.style.height = `${liRect.height}px`;
 
-  indicatorEl.style.opacity = '1';
-  indicatorEl.style.transform = `translate3d(0, ${y}px, 0)`;
+  // Create a clean visual clone outside ProseMirror
+  const cloneList = document.createElement(listEl.tagName);
+  cloneList.className = 'list-drag-overlay-list';
+  if (listEl.getAttribute('data-type')) {
+    cloneList.setAttribute('data-type', listEl.getAttribute('data-type')!);
+  }
+  const cloneItem = liEl.cloneNode(true) as HTMLElement;
+  cloneItem.classList.remove('is-list-drag-source');
+  cloneItem.removeAttribute('style');
+  cloneItem.style.margin = '0';
+  cloneItem.style.width = '100%';
+  cloneItem.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+  cloneItem.querySelectorAll('input[type="checkbox"]').forEach((el) => {
+    (el as HTMLInputElement).disabled = true;
+  });
+
+  // Preserve visual numbering for ordered lists
+  if (listEl.tagName === 'OL') {
+    const domItems = Array.from(listEl.children).filter((el) => el.tagName === 'LI');
+    const idx = domItems.indexOf(liEl);
+    if (idx >= 0) {
+      cloneList.setAttribute('start', String(idx + 1));
+    }
+  }
+
+  cloneList.appendChild(cloneItem);
+  wrapper.appendChild(cloneList);
+  document.body.appendChild(wrapper);
+
+  // Trigger elevated scale on next frame for tactile lift
+  requestAnimationFrame(() => {
+    wrapper.classList.add('is-lifted');
+  });
+
+  return wrapper;
+}
+
+function createIndicator(liRect: DOMRect): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'list-drag-indicator-fixed';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.left = `${liRect.left}px`;
+  el.style.width = `${liRect.width}px`;
+  el.style.top = `${liRect.top}px`;
+  el.style.opacity = '0';
+  document.body.appendChild(el);
+  return el;
 }
 
 export const ListDragHandle = Extension.create({
   name: 'listDragHandle',
 
   addProseMirrorPlugins() {
-    const pluginKey = new PluginKey<DecorationSet>('listDragHandle');
-
     return [
-      new Plugin<DecorationSet>({
+      new Plugin<DragPluginState>({
         key: pluginKey,
         state: {
-          init: (_, state) => buildDecorations(state.doc),
-          apply: (tr, old) => (tr.docChanged ? buildDecorations(tr.doc) : old),
+          init: (_, state) => ({
+            visual: null,
+            decos: buildDecorations(state.doc, null),
+          }),
+          apply: (tr, prev, _oldState, newState) => {
+            const meta = tr.getMeta(pluginKey) as DragVisualState | null | undefined;
+            const nextVisual = meta === undefined ? (tr.docChanged ? null : prev.visual) : meta;
+
+            if (tr.docChanged || nextVisual !== prev.visual) {
+              return {
+                visual: nextVisual,
+                decos: buildDecorations(newState.doc, nextVisual),
+              };
+            }
+            return prev;
+          },
         },
         props: {
-          decorations: (state) => pluginKey.getState(state),
+          decorations: (state) => pluginKey.getState(state)?.decos,
           handleDOMEvents: {
             click: (_view, event) => {
-              const target = event.target as HTMLElement | null;
-              if (target?.closest('[data-list-drag-handle]')) {
+              const target = event.target as Element | null;
+              if (target?.closest?.('[data-list-drag-handle]')) {
                 event.preventDefault();
                 event.stopPropagation();
                 return true;
@@ -156,7 +289,7 @@ export const ListDragHandle = Extension.create({
           },
         },
         view: (editorView) => {
-          let activeDrag: DragState | null = null;
+          let activeDrag: ActiveDrag | null = null;
           let settleTimer: ReturnType<typeof setTimeout> | null = null;
           let pendingCommit: (() => void) | null = null;
 
@@ -172,36 +305,45 @@ export const ListDragHandle = Extension.create({
             }
           };
 
-          const resetStyles = (drag: DragState) => {
-            drag.dragEl.classList.remove('is-dragging-list-item');
-            drag.dragEl.style.transform = '';
-            drag.dragEl.style.transition = '';
-            drag.dragEl.style.zIndex = '';
-            for (const el of drag.visibleDomItems) {
-              el.style.transform = '';
-              el.style.transition = '';
-            }
-            drag.indicatorEl.remove();
-            drag.listEl.classList.remove('is-list-reordering');
+          const dispatchVisual = (visual: DragVisualState | null) => {
+            if (editorView.isDestroyed) return;
+            editorView.dispatch(
+              editorView.state.tr
+                .setMeta(pluginKey, visual)
+                .setMeta('addToHistory', false),
+            );
           };
 
-          const updateShifts = (drag: DragState, clientY: number) => {
-            const listRect = drag.listEl.getBoundingClientRect();
-            const currentOffsetY = clientY - listRect.top;
-            const rawDeltaY = currentOffsetY - drag.startOffsetY;
+          const updateIndicator = (drag: ActiveDrag) => {
+            const { indicatorEl, fromVisibleIndex, toVisibleIndex, itemRelTops, itemHeights, listEl } = drag;
+            if (fromVisibleIndex === toVisibleIndex) {
+              indicatorEl.style.opacity = '0';
+              return;
+            }
+            const listRect = listEl.getBoundingClientRect();
+            const relY =
+              toVisibleIndex > fromVisibleIndex
+                ? itemRelTops[toVisibleIndex] + itemHeights[toVisibleIndex]
+                : itemRelTops[toVisibleIndex];
+            indicatorEl.style.opacity = '1';
+            indicatorEl.style.top = `${listRect.top + relY}px`;
+          };
 
-            // Clamp drag gently within the list bounds (with small overscroll)
+          const updateMove = (drag: ActiveDrag, clientY: number) => {
+            const currentListTop = drag.listEl.getBoundingClientRect().top;
+            const listShift = drag.startListTop - currentListTop;
+            const rawDeltaY = clientY - drag.startClientY + listShift;
+
             const firstTop = drag.itemRelTops[0];
             const lastIdx = drag.itemRelTops.length - 1;
             const lastBottom = drag.itemRelTops[lastIdx] + drag.itemHeights[lastIdx];
             const fromTop = drag.itemRelTops[drag.fromVisibleIndex];
-            const minDelta = firstTop - fromTop - 8;
-            const maxDelta = lastBottom - (fromTop + drag.draggedHeight) + 8;
+            const minDelta = firstTop - fromTop - 10;
+            const maxDelta = lastBottom - (fromTop + drag.draggedHeight) + 10;
             const deltaY = Math.max(minDelta, Math.min(maxDelta, rawDeltaY));
 
-            // Keep dragged item locked directly to finger/cursor
-            drag.dragEl.style.transition = 'none';
-            drag.dragEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.015)`;
+            // 60fps floating overlay movement completely outside ProseMirror
+            drag.overlayEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.02)`;
 
             const dragCenterY = fromTop + drag.draggedHeight / 2 + deltaY;
 
@@ -219,40 +361,42 @@ export const ListDragHandle = Extension.create({
 
             if (targetVisibleIndex !== drag.toVisibleIndex) {
               drag.toVisibleIndex = targetVisibleIndex;
+              const targetSlotOffset = computeTargetOffset(
+                drag.fromVisibleIndex,
+                drag.toVisibleIndex,
+                drag.itemRelTops,
+                drag.itemHeights,
+                drag.draggedHeight,
+              );
+
+              // Update ProseMirror-managed decorations so MutationObserver never reverts them
+              dispatchVisual({
+                listPos: drag.listPos,
+                visiblePmIndices: drag.visiblePmIndices,
+                fromVisibleIndex: drag.fromVisibleIndex,
+                toVisibleIndex: drag.toVisibleIndex,
+                draggedHeight: drag.draggedHeight,
+                targetSlotOffset,
+              });
+
               if (typeof navigator !== 'undefined' && navigator.vibrate) {
                 navigator.vibrate(8);
               }
             }
 
-            positionIndicator(drag);
-
-            for (let i = 0; i < drag.visibleDomItems.length; i++) {
-              if (i === drag.fromVisibleIndex) continue;
-              const el = drag.visibleDomItems[i];
-              el.style.transition = SHIFT_TRANSITION;
-
-              if (
-                drag.fromVisibleIndex < drag.toVisibleIndex &&
-                i > drag.fromVisibleIndex &&
-                i <= drag.toVisibleIndex
-              ) {
-                el.style.transform = `translate3d(0, ${-drag.draggedHeight}px, 0)`;
-              } else if (
-                drag.fromVisibleIndex > drag.toVisibleIndex &&
-                i >= drag.toVisibleIndex &&
-                i < drag.fromVisibleIndex
-              ) {
-                el.style.transform = `translate3d(0, ${drag.draggedHeight}px, 0)`;
-              } else {
-                el.style.transform = 'translate3d(0, 0, 0)';
-              }
-            }
+            updateIndicator(drag);
           };
 
-          const commitReorder = (drag: DragState) => {
-            resetStyles(drag);
+          const commitReorder = (drag: ActiveDrag) => {
+            drag.overlayEl.remove();
+            drag.indicatorEl.remove();
 
-            if (drag.fromVisibleIndex === drag.toVisibleIndex) return;
+            if (editorView.isDestroyed) return;
+
+            if (drag.fromVisibleIndex === drag.toVisibleIndex) {
+              dispatchVisual(null);
+              return;
+            }
 
             const reorderedVisibleNodes = drag.visiblePmIndices.map(
               (idx) => drag.allChildren[idx],
@@ -266,17 +410,21 @@ export const ListDragHandle = Extension.create({
             });
 
             const listNodeType = editorView.state.schema.nodes[drag.listTypeName];
-            if (!listNodeType) return;
+            if (!listNodeType) {
+              dispatchVisual(null);
+              return;
+            }
 
             const currentNode = editorView.state.doc.nodeAt(drag.listPos);
-            if (!currentNode || currentNode.type.name !== drag.listTypeName) return;
+            if (!currentNode || currentNode.type.name !== drag.listTypeName) {
+              dispatchVisual(null);
+              return;
+            }
 
             const newListNode = listNodeType.create(drag.listAttrs, newChildren);
-            const tr = editorView.state.tr.replaceWith(
-              drag.listPos,
-              drag.listPos + currentNode.nodeSize,
-              newListNode,
-            );
+            const tr = editorView.state.tr
+              .replaceWith(drag.listPos, drag.listPos + currentNode.nodeSize, newListNode)
+              .setMeta(pluginKey, null);
             editorView.dispatch(tr);
           };
 
@@ -287,14 +435,20 @@ export const ListDragHandle = Extension.create({
             drag.cleanup();
 
             if (cancelled) {
-              // Snap back smoothly
               drag.toVisibleIndex = drag.fromVisibleIndex;
               drag.indicatorEl.style.opacity = '0';
-              for (const el of drag.visibleDomItems) {
-                el.style.transition = SHIFT_TRANSITION;
-                el.style.transform = 'translate3d(0, 0, 0)';
-              }
-              pendingCommit = () => resetStyles(drag);
+              drag.overlayEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity ${SETTLE_DURATION_MS}ms ease`;
+              drag.overlayEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+              drag.overlayEl.style.opacity = '0.85';
+              dispatchVisual({
+                listPos: drag.listPos,
+                visiblePmIndices: drag.visiblePmIndices,
+                fromVisibleIndex: drag.fromVisibleIndex,
+                toVisibleIndex: drag.fromVisibleIndex,
+                draggedHeight: drag.draggedHeight,
+                targetSlotOffset: 0,
+              });
+              pendingCommit = () => commitReorder(drag);
               settleTimer = setTimeout(flushPendingCommit, SETTLE_DURATION_MS);
               return;
             }
@@ -303,23 +457,26 @@ export const ListDragHandle = Extension.create({
               navigator.vibrate(15);
             }
 
-            // Smooth settle animation into target slot before committing DOM reorder
-            const targetOffset = computeTargetOffset(drag);
-            drag.indicatorEl.style.opacity = '0';
-            drag.dragEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity ${SETTLE_DURATION_MS}ms ease`;
-            drag.dragEl.style.transform = `translate3d(0, ${targetOffset}px, 0) scale(1)`;
-            drag.dragEl.style.opacity = '1';
+            const targetSlotOffset = computeTargetOffset(
+              drag.fromVisibleIndex,
+              drag.toVisibleIndex,
+              drag.itemRelTops,
+              drag.itemHeights,
+              drag.draggedHeight,
+            );
 
-            pendingCommit = () => {
-              drag.dragEl.style.opacity = '';
-              commitReorder(drag);
-            };
+            drag.indicatorEl.style.opacity = '0';
+            drag.overlayEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow ${SETTLE_DURATION_MS}ms ease`;
+            drag.overlayEl.style.transform = `translate3d(0, ${targetSlotOffset}px, 0) scale(1)`;
+            drag.overlayEl.classList.remove('is-lifted');
+
+            pendingCommit = () => commitReorder(drag);
             settleTimer = setTimeout(flushPendingCommit, SETTLE_DURATION_MS);
           };
 
           const startDrag = (
             mode: 'touch' | 'mouse',
-            handleEl: HTMLElement,
+            handleEl: Element,
             clientY: number,
             touchId: number | null,
           ): boolean => {
@@ -345,11 +502,11 @@ export const ListDragHandle = Extension.create({
             );
 
             const listRect = listEl.getBoundingClientRect();
-            const visibleDomItems: HTMLElement[] = [];
             const visiblePmIndices: number[] = [];
             const itemRelTops: number[] = [];
             const itemHeights: number[] = [];
             let fromVisibleIndex = -1;
+            let liRect: DOMRect | null = null;
 
             const count = Math.min(domChildren.length, allChildren.length);
             for (let i = 0; i < count; i++) {
@@ -358,31 +515,31 @@ export const ListDragHandle = Extension.create({
 
               const rect = el.getBoundingClientRect();
               if (i === pmIndex) {
-                fromVisibleIndex = visibleDomItems.length;
+                fromVisibleIndex = visiblePmIndices.length;
+                liRect = rect;
               }
-              visibleDomItems.push(el);
               visiblePmIndices.push(i);
               itemRelTops.push(rect.top - listRect.top);
               itemHeights.push(rect.height);
             }
 
-            if (fromVisibleIndex === -1 || visibleDomItems.length < 2) {
+            if (fromVisibleIndex === -1 || !liRect || visiblePmIndices.length < 2) {
               return false;
             }
 
             const draggedHeight = itemHeights[fromVisibleIndex];
-            const indicatorEl = document.createElement('div');
-            indicatorEl.className = 'list-drag-indicator';
-            indicatorEl.setAttribute('aria-hidden', 'true');
-            indicatorEl.style.opacity = '0';
+            const overlayEl = createOverlay(editorView, listEl, liEl, liRect);
+            const indicatorEl = createIndicator(liRect);
 
-            listEl.classList.add('is-list-reordering');
-            listEl.appendChild(indicatorEl);
-
-            liEl.classList.add('is-dragging-list-item');
-            liEl.style.zIndex = '25';
-            liEl.style.transition = 'none';
-            liEl.style.transform = 'translate3d(0, 0, 0) scale(1.015)';
+            // Set initial ProseMirror decoration so source slot dims immediately
+            dispatchVisual({
+              listPos,
+              visiblePmIndices,
+              fromVisibleIndex,
+              toVisibleIndex: fromVisibleIndex,
+              draggedHeight,
+              targetSlotOffset: 0,
+            });
 
             if (typeof navigator !== 'undefined' && navigator.vibrate) {
               navigator.vibrate(15);
@@ -398,7 +555,7 @@ export const ListDragHandle = Extension.create({
                 );
                 if (!touch) return;
                 e.preventDefault();
-                updateShifts(activeDrag, touch.clientY);
+                updateMove(activeDrag, touch.clientY);
               };
 
               const onTouchEnd = (e: TouchEvent) => {
@@ -427,7 +584,7 @@ export const ListDragHandle = Extension.create({
               const onMouseMove = (e: MouseEvent) => {
                 if (!activeDrag || activeDrag.mode !== 'mouse') return;
                 e.preventDefault();
-                updateShifts(activeDrag, e.clientY);
+                updateMove(activeDrag, e.clientY);
               };
 
               const onMouseUp = () => {
@@ -447,20 +604,20 @@ export const ListDragHandle = Extension.create({
             activeDrag = {
               mode,
               touchId,
-              listEl,
               listPos,
               listTypeName: listNode.type.name,
               listAttrs: { ...listNode.attrs },
               allChildren,
-              visibleDomItems,
               visiblePmIndices,
               fromVisibleIndex,
               toVisibleIndex: fromVisibleIndex,
-              startOffsetY: clientY - listRect.top,
+              startClientY: clientY,
+              startListTop: listRect.top,
               draggedHeight,
               itemRelTops,
               itemHeights,
-              dragEl: liEl,
+              listEl,
+              overlayEl,
               indicatorEl,
               cleanup,
             };
@@ -469,8 +626,8 @@ export const ListDragHandle = Extension.create({
           };
 
           const handleTouchStart = (e: TouchEvent) => {
-            const target = e.target as HTMLElement | null;
-            const handleEl = target?.closest('[data-list-drag-handle]') as HTMLElement | null;
+            const target = e.target as Element | null;
+            const handleEl = target?.closest?.('[data-list-drag-handle]');
             if (!handleEl) return;
             const touch = e.changedTouches[0];
             if (!touch) return;
@@ -483,8 +640,8 @@ export const ListDragHandle = Extension.create({
 
           const handleMouseDown = (e: MouseEvent) => {
             if (e.button !== 0) return;
-            const target = e.target as HTMLElement | null;
-            const handleEl = target?.closest('[data-list-drag-handle]') as HTMLElement | null;
+            const target = e.target as Element | null;
+            const handleEl = target?.closest?.('[data-list-drag-handle]');
             if (!handleEl) return;
 
             e.preventDefault();
@@ -511,7 +668,8 @@ export const ListDragHandle = Extension.create({
               });
               if (activeDrag) {
                 activeDrag.cleanup();
-                resetStyles(activeDrag);
+                activeDrag.overlayEl.remove();
+                activeDrag.indicatorEl.remove();
                 activeDrag = null;
               }
               if (settleTimer) {
