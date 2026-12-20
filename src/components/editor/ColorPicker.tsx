@@ -29,24 +29,29 @@ const PREVIEW_COLORS: Record<string, string> = {
 interface ColorPickerProps {
   value: string;
   onChange: (color: string) => void;
+  className?: string;
 }
 
-export default function ColorPicker({ value, onChange }: ColorPickerProps) {
+export default function ColorPicker({ value, onChange, className }: ColorPickerProps) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
         <button
-          className="rounded-xl p-2 text-muted transition-all duration-100 active:scale-95 hover:bg-surface-hover hover:text-foreground"
+          className={cn(
+            'rounded-xl p-2 text-muted transition-all duration-100 active:scale-95 hover:bg-surface-hover hover:text-foreground',
+            className,
+          )}
           aria-label="Pick note color"
           title="Note color"
         >
-          <Palette size={16} />
+          <Palette size={17} />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           className="z-[70] rounded-2xl shadow-xl fade-in menu-surface p-3"
           sideOffset={8}
+          collisionPadding={8}
           align="center"
         >
           <div className="grid grid-cols-4 gap-2">

@@ -5,12 +5,13 @@ import { Editor } from '@tiptap/react';
 import {
   Bold, Italic, Underline as UnderlineIcon,
   List, ListChecks, ListOrdered, Pin, Eye, EyeOff,
-  Archive, Trash2, ArrowLeft, Undo2, Redo2, RotateCcw,
+  Archive, ArchiveRestore, Trash2, ArrowLeft, Undo2, Redo2, RotateCcw,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ColorPicker from './ColorPicker';
 import FolderSelect from './FolderSelect';
 import ReminderPopover from './ReminderPopover';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 
 const ToolBtn = ({
   active,
@@ -19,6 +20,7 @@ const ToolBtn = ({
   label,
   danger,
   disabled,
+  className,
 }: {
   active?: boolean;
   onClick: () => void;
@@ -26,19 +28,21 @@ const ToolBtn = ({
   label: string;
   danger?: boolean;
   disabled?: boolean;
+  className?: string;
 }) => (
   <button
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      'rounded-xl p-2 transition-all duration-100 active:scale-95',
+      'rounded-xl p-2 transition-all duration-100 active:scale-95 shrink-0',
       disabled
         ? 'text-muted/50 cursor-not-allowed opacity-50'
         : active
           ? 'bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_2px_4px_rgba(0,0,0,0.15)] border border-accent/20'
           : danger
-            ? 'text-muted border border-transparent hover:bg-red-500/15 hover:text-red-400'
+            ? 'text-red-400 border border-transparent hover:bg-red-500/15 hover:text-red-300'
             : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+      className,
     )}
     aria-label={label}
     title={label}
@@ -49,6 +53,8 @@ const ToolBtn = ({
 
 interface EditorTopBarProps {
   editor: Editor | null;
+  color: string;
+  onColorChange: (color: string) => void;
   isPinned: boolean;
   isArchived: boolean;
   folder: string;
@@ -63,6 +69,8 @@ interface EditorTopBarProps {
 
 export function EditorTopBar({
   editor,
+  color,
+  onColorChange,
   isPinned,
   isArchived,
   folder,
@@ -77,6 +85,7 @@ export function EditorTopBar({
   // Force re-render when editor transaction fires so undo/redo disabled
   // state updates reactively
   const [, setTick] = useState(0);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   useEffect(() => {
     if (!editor) return;
@@ -96,57 +105,70 @@ export function EditorTopBar({
     editor.chain().redo().run();
   }, [editor]);
 
-  const handleDelete = () => {
-    if (window.confirm('Are you sure you want to permanently delete this note?')) {
-      onDelete();
-    }
-  };
+  const handleConfirmDelete = useCallback(() => {
+    setConfirmDeleteOpen(false);
+    onDelete();
+  }, [onDelete]);
 
   return (
-    <div className="flex items-center gap-0.5 bg-surface border-x-0 border-t-0 border-b border-border/30 px-2 py-1.5 shrink-0 shadow-down-md">
-      {/* Left group: Back, Delete, Archive */}
-      <ToolBtn onClick={onClose} label="Back">
-        <ArrowLeft size={18} />
-      </ToolBtn>
+    <>
+      <div className="flex items-center gap-0.5 sm:gap-1 bg-surface border-x-0 border-t-0 border-b border-border/30 px-1.5 sm:px-2 py-1.5 shrink-0 shadow-down-md">
+        {/* Left group: Back, Reminder, Folder */}
+        <ToolBtn onClick={onClose} label="Back" className="p-1.5 sm:p-2">
+          <ArrowLeft size={18} />
+        </ToolBtn>
 
-      <ToolBtn onClick={handleDelete} label="Delete permanently" danger>
-        <Trash2 size={16} />
-      </ToolBtn>
+        <ReminderPopover
+          reminder={reminder}
+          onChange={onReminderChange}
+          className="p-1.5 sm:p-2 shrink-0"
+        />
 
-      <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? 'Unarchive' : 'Archive'}>
-        <Archive size={16} />
-      </ToolBtn>
+        <FolderSelect
+          value={folder}
+          onChange={onFolderChange}
+          expand
+          className="min-w-0 max-w-[140px] sm:max-w-[180px]"
+        />
 
-      {/* Left spacer — pushes folder to center */}
-      <div className="flex-1 min-w-1" />
+        {/* Flexible spacer */}
+        <div className="flex-1 min-w-1" />
 
-      {/* Folder select — centered */}
-      <FolderSelect value={folder} onChange={onFolderChange} expand />
+        {/* Center/Right group: Undo, Redo, Color, Pin, Archive, Delete (mirrors NoteActionBar) */}
+        <ToolBtn onClick={handleUndo} disabled={!editor || !editor.can().undo()} label="Undo" className="p-1.5 sm:p-2">
+          <Undo2 size={16} />
+        </ToolBtn>
+        <ToolBtn onClick={handleRedo} disabled={!editor || !editor.can().redo()} label="Redo" className="p-1.5 sm:p-2">
+          <Redo2 size={16} />
+        </ToolBtn>
 
-      {/* Right spacer — pushes folder to center */}
-      <div className="flex-1 min-w-1" />
+        <ColorPicker value={color} onChange={onColorChange} className="p-1.5 sm:p-2 shrink-0" />
 
-      {/* Right group: Reminder, Undo, Redo, Pin */}
-      <ReminderPopover reminder={reminder} onChange={onReminderChange} />
+        <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? 'Unpin' : 'Pin'} className="p-1.5 sm:p-2">
+          <Pin size={17} className={isPinned ? 'fill-accent' : ''} />
+        </ToolBtn>
 
-      <ToolBtn onClick={handleUndo} disabled={!editor || !editor.can().undo()} label="Undo">
-        <Undo2 size={16} />
-      </ToolBtn>
-      <ToolBtn onClick={handleRedo} disabled={!editor || !editor.can().redo()} label="Redo">
-        <Redo2 size={16} />
-      </ToolBtn>
+        <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? 'Unarchive' : 'Archive'} className="p-1.5 sm:p-2">
+          {isArchived ? <ArchiveRestore size={17} /> : <Archive size={17} />}
+        </ToolBtn>
 
-      <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? 'Unpin' : 'Pin'}>
-        <Pin size={16} className={isPinned ? 'fill-accent' : ''} />
-      </ToolBtn>
-    </div>
+        <ToolBtn onClick={() => setConfirmDeleteOpen(true)} label="Delete permanently" danger className="p-1.5 sm:p-2">
+          <Trash2 size={17} />
+        </ToolBtn>
+      </div>
+
+      <ConfirmDeleteDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        count={1}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
   );
 }
 
 interface EditorBottomBarProps {
   editor: Editor | null;
-  color: string;
-  onColorChange: (color: string) => void;
   showCheckedItems: boolean;
   hasCheckedItems: boolean;
   hasTaskList: boolean;
@@ -156,8 +178,6 @@ interface EditorBottomBarProps {
 
 export function EditorBottomBar({
   editor,
-  color,
-  onColorChange,
   showCheckedItems,
   hasCheckedItems,
   hasTaskList,
@@ -228,11 +248,6 @@ export function EditorBottomBar({
           <RotateCcw size={16} />
         </ToolBtn>
       </div>
-
-      <div className="mx-1 h-1.5 w-1.5 rounded-full bg-muted/40 flex-shrink-0" />
-
-      {/* Color picker */}
-      <ColorPicker value={color} onChange={onColorChange} />
     </div>
   );
 }

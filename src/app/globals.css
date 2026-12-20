@@ -308,6 +308,54 @@ body {
   margin: 0.25em 0;
 }
 
+/* Right-side drag handles for checklists, bullet lists, and ordered lists */
+.tiptap li.draggable-list-item {
+  position: relative;
+  padding-right: 2rem;
+}
+
+.tiptap .list-drag-handle {
+  position: absolute;
+  top: 0.05rem;
+  right: 0;
+  width: 1.75rem;
+  height: 1.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  color: var(--mut);
+  opacity: 0.45;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.tiptap .list-drag-handle:hover,
+.tiptap .list-drag-handle:active {
+  opacity: 0.95;
+  color: var(--fg);
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.tiptap .list-drag-handle:active {
+  cursor: grabbing;
+}
+
+.tiptap li.is-dragging-list-item {
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  opacity: 0.96;
+}
+
+.tiptap .is-list-reordering {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* ================================================================== */
 /*  Note Grid (CSS Grid masonry-like)                                  */
 /* ================================================================== */

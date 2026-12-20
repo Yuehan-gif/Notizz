@@ -13,6 +13,7 @@ import { useStore } from '@/store/useStore';
 import { cn } from '@/lib/utils';
 import { syncWithNextcloud } from '@/utils/nextcloudSync';
 import { AndroidInputFix } from '@/lib/androidInputFix';
+import { ListDragHandle } from '@/lib/listDragHandle';
 import { registerBackHandler } from '@/lib/backHandler';
 import { useSelectionAutoScroll } from '@/hooks/useSelectionAutoScroll';
 import { EditorTopBar, EditorBottomBar } from './EditorBars';
@@ -113,6 +114,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
         placeholder: 'Start typing…',
       }),
       AndroidInputFix,
+      ListDragHandle,
     ],
     content: note?.content ?? '',
     immediatelyRender: false,
@@ -256,8 +258,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
               if (item.type.name === 'taskItem') {
                 // Skip checked items when they are hidden
                 if (hideCheckedRef.current && item.attrs.checked) return;
-                const prefix = item.attrs.checked ? '☑ ' : '☐ ';
-                lines.push(prefix + item.textContent);
+                lines.push(item.textContent);
               }
             });
           } else if (node.type.name === 'bulletList') {
@@ -608,6 +609,19 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
   }, [noteId, togglePin]);
 
   const handleToggleArchive = useCallback(() => {
+    // Flush any pending save before archiving/unarchiving and closing
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (editor) {
+      const html = editor.getHTML();
+      if (html !== lastSavedContentRef.current) {
+        lastSavedContentRef.current = html;
+        updateNote(noteId, { content: html });
+      }
+    }
+
     const wasArchived = note?.isArchived;
     toggleArchive(noteId);
     if (!wasArchived) {
@@ -631,7 +645,14 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
       },
       durationMs: 5000,
     });
-  }, [noteId, note, toggleArchive]);
+
+    // Return to previous view when archiving/restoring from fullscreen editor
+    isClosingRef.current = true;
+    flipRectRef.current = null;
+    onClosing?.();
+    setIsClosing(true);
+    setTimeout(() => { onClose(); }, 310);
+  }, [editor, noteId, note, updateNote, toggleArchive, onClosing, onClose]);
 
   const handleClose = useCallback(() => {
     // Run close cleanup (flush save, delete empty notes, animation)
@@ -712,6 +733,8 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
             )}>
               <EditorTopBar
                 editor={editor}
+                color={note.color}
+                onColorChange={handleColorChange}
                 isPinned={note.isPinned}
                 isArchived={note.isArchived}
                 folder={note.folder}
@@ -793,8 +816,6 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
             )}>
               <EditorBottomBar
                 editor={editor}
-                color={note.color}
-                onColorChange={handleColorChange}
                 showCheckedItems={note.showCheckedItems}
                 hasCheckedItems={hasCheckedItems}
                 hasTaskList={hasTaskList}

@@ -34,15 +34,55 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Compute version
+        id: version
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="${PKG_VERSION}-b${VERSION_CODE}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Building versionCode=${VERSION_CODE}, versionName=${VERSION_NAME}"
+
+      - name: Build signed release APK (or debug fallback)
+        id: build
         working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/notizz-release.jks"
+            trap 'rm -f "$KEYSTORE_PATH"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_PATH"
+
+            ./gradlew assembleRelease \
+              -PnotizzVersionCode="$VERSION_CODE" \
+              -PnotizzVersionName="$VERSION_NAME" \
+              -PnotizzStoreFile="$KEYSTORE_PATH" \
+              -PnotizzStorePassword="$KEYSTORE_PASSWORD" \
+              -PnotizzKeyAlias="$KEY_ALIAS" \
+              -PnotizzKeyPassword="$KEY_PASSWORD"
+
+            echo "apk_path=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+            echo "Signed release APK built successfully."
+          else
+            echo "::warning::Signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) not fully configured. Falling back to debug APK — in-place updates across CI runs require a fixed keystore."
+            ./gradlew assembleDebug \
+              -PnotizzVersionCode="$VERSION_CODE" \
+              -PnotizzVersionName="$VERSION_NAME"
+            echo "apk_path=android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: notizz-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: notizz-apk-${{ steps.version.outputs.name }}
+          path: ${{ steps.build.outputs.apk_path }}
           retention-days: 30

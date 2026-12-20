@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+def hasSigningProps = project.hasProperty('notizzStoreFile') &&
+                      project.hasProperty('notizzStorePassword') &&
+                      project.hasProperty('notizzKeyAlias') &&
+                      project.hasProperty('notizzKeyPassword')
+
 android {
     namespace = "app.notizz.local"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId "app.notizz.local"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode project.hasProperty('notizzVersionCode') ? project.property('notizzVersionCode').toInteger() : 1
+        versionName project.hasProperty('notizzVersionName') ? project.property('notizzVersionName').toString() : "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +21,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasSigningProps) {
+            notizzRelease {
+                storeFile file(project.property('notizzStoreFile'))
+                storePassword project.property('notizzStorePassword')
+                keyAlias project.property('notizzKeyAlias')
+                keyPassword project.property('notizzKeyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasSigningProps) {
+                signingConfig signingConfigs.notizzRelease
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

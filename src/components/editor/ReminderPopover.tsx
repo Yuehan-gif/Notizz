@@ -8,9 +8,10 @@ import { cn } from '@/lib/utils';
 interface ReminderPopoverProps {
   reminder: number | null;
   onChange: (timestamp: number | null) => void;
+  className?: string;
 }
 
-export default function ReminderPopover({ reminder, onChange }: ReminderPopoverProps) {
+export default function ReminderPopover({ reminder, onChange, className }: ReminderPopoverProps) {
   // ISO string local format helper for <input type="datetime-local" />: "YYYY-MM-DDTHH:MM"
   const getLocalDateTimeString = (timestamp: number | null): string => {
     if (!timestamp) return '';
@@ -60,7 +61,8 @@ export default function ReminderPopover({ reminder, onChange }: ReminderPopoverP
             'rounded-xl p-2 transition-all duration-100 active:scale-95 flex items-center gap-1.5',
             hasReminder
               ? 'bg-accent/15 text-accent border border-accent/20'
-              : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground'
+              : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+            className,
           )}
           aria-label="Set reminder"
           title={hasReminder ? `Reminder set for ${formatReminder(reminder)}` : 'Note reminder'}
@@ -77,7 +79,8 @@ export default function ReminderPopover({ reminder, onChange }: ReminderPopoverP
         <Popover.Content
           className="z-[70] rounded-2xl p-4 shadow-xl fade-in menu-surface w-72 flex flex-col gap-3 outline-none"
           sideOffset={8}
-          align="center"
+          collisionPadding={8}
+          align="start"
         >
           <h4 className="text-sm font-semibold flex items-center gap-2 border-b border-border/10 pb-2">
             <Calendar size={15} className="text-accent" />
