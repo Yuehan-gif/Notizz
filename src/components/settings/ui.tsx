@@ -14,7 +14,7 @@ export function SettingsGroup({ title, children }: { title: string; children: Re
   return (
     <section>
       <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-accent">{title}</h2>
-      <div className="divide-y divide-border rounded-2xl border border-border bg-[var(--glass-bg)]">{children}</div>
+      <div className="divide-y divide-border rounded-2xl border border-border bg-surface">{children}</div>
     </section>
   );
 }

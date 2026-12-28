@@ -163,7 +163,6 @@ export default function NextcloudSettings() {
           <InlineSelect
             value={syncInterval}
             onChange={(v) => setSyncInterval(v as SyncInterval)}
-            className="max-w-[45%]"
             options={[
               { value: 'manual', label: t('Only manually') },
               { value: 'onExit', label: t('On changes') },

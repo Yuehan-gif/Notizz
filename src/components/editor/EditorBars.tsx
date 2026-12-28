@@ -38,7 +38,7 @@ const ToolBtn = ({
       disabled
         ? 'text-muted/50 cursor-not-allowed opacity-50'
         : active
-          ? 'bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_2px_4px_rgba(0,0,0,0.15)] border border-accent/20'
+          ? 'bg-accent/15 text-accent border border-accent/20'
           : danger
             ? 'text-red-400 border border-transparent hover:bg-red-500/15 hover:text-red-300'
             : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
@@ -82,7 +82,7 @@ export function EditorTopBar({
 }: EditorTopBarProps) {
   const t = useT();
   return (
-      <div className="flex items-center gap-1 bg-surface border-x-0 border-t-0 border-b border-border/30 px-2 pt-[calc(0.375rem+var(--safe-top))] pb-1.5 md:pt-1.5 shrink-0 shadow-down-md">
+      <div className="flex items-center gap-1 bg-surface border-x-0 border-t-0 border-b border-border px-2 pt-[calc(0.375rem+var(--safe-top))] pb-1.5 md:pt-1.5 shrink-0">
         {/* Left group: Back, Reminder, Folder */}
         <ToolBtn onClick={onClose} label={t('Back')} className="p-1.5 sm:p-2">
           <ArrowLeft size={18} />
@@ -97,8 +97,7 @@ export function EditorTopBar({
         <FolderSelect
           value={folder}
           onChange={onFolderChange}
-          expand
-          className="min-w-0 max-w-[160px] sm:max-w-[200px]"
+          className="max-w-[220px]"
         />
 
         {/* Flexible spacer */}
@@ -127,7 +126,6 @@ interface EditorBottomBarProps {
   editor: Editor | null;
   showCheckedItems: boolean;
   hasCheckedItems: boolean;
-  hasTaskList: boolean;
   onToggleShowChecked: () => void;
   onUncheckAll: () => void;
 }
@@ -136,7 +134,6 @@ export function EditorBottomBar({
   editor,
   showCheckedItems,
   hasCheckedItems,
-  hasTaskList,
   onToggleShowChecked,
   onUncheckAll,
 }: EditorBottomBarProps) {
@@ -166,7 +163,7 @@ export function EditorBottomBar({
   if (!editor) return null;
 
   return (
-    <div className="flex items-center justify-between min-[420px]:justify-center gap-0.5 sm:gap-1.5 overflow-x-auto bg-surface border-x-0 border-b-0 border-t border-border/30 px-1.5 sm:px-2 pt-1.5 pb-[calc(0.375rem+var(--safe-bottom))] md:pb-1.5 shrink-0 shadow-up-md">
+    <div className="flex items-center justify-between min-[420px]:justify-center gap-0.5 sm:gap-1.5 overflow-x-auto bg-surface border-x-0 border-b-0 border-t border-border px-1.5 sm:px-2 pt-1.5 pb-[calc(0.375rem+var(--safe-bottom))] md:pb-1.5 shrink-0">
       {/* Text formatting */}
       <div className="flex items-center sm:gap-0.5">
         <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label={t('Bold')} className="p-1.5 sm:p-2">
@@ -200,9 +197,8 @@ export function EditorBottomBar({
       {/* Checked items tools */}
       <div className="flex items-center sm:gap-0.5">
         <ToolBtn
-          active={!showCheckedItems && hasTaskList}
+          active={!showCheckedItems}
           onClick={onToggleShowChecked}
-          disabled={!hasCheckedItems}
           label={showCheckedItems ? t('Hide checked items') : t('Show checked items')}
           className="p-1.5 sm:p-2"
         >

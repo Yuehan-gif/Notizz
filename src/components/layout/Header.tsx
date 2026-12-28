@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { PanelLeft, Search, X, Settings as SettingsIcon, Cloud, CloudOff, CheckCircle, Loader2, PauseCircle, XCircle } from 'lucide-react';
 import { useT } from '@/lib/i18n';
 import { useStore } from '@/store/useStore';
-import { abbreviateText } from '@/lib/utils';
+import { abbreviateText, cn } from '@/lib/utils';
 import { syncWithNextcloud, cancelSync } from '@/utils/nextcloudSync';
 import SettingsModal from '../settings/SettingsModal';
+
+const searchEase = 'duration-[260ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -70,36 +72,28 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
     }
   };
 
-  const handleSearchToggle = () => {
-    if (searchExpanded) {
-      // Collapse and clear
-      setSearchExpanded(false);
-      setSearchQuery('');
-    } else {
-      setSearchExpanded(true);
-    }
+  const openSearch = () => {
+    setSearchExpanded(true);
+    // Right away: phones only open the keyboard while the tap is handled
+    searchInputRef.current?.focus({ preventScroll: true });
   };
 
-  // Focus input when expanded
-  useEffect(() => {
-    if (searchExpanded && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [searchExpanded]);
+  const closeSearch = useCallback(() => {
+    setSearchExpanded(false);
+    setSearchQuery('');
+    searchInputRef.current?.blur();
+  }, [setSearchQuery]);
 
   // Close search on Escape
   const handleSearchKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      setSearchExpanded(false);
-      setSearchQuery('');
-    }
-  }, [setSearchQuery]);
+    if (e.key === 'Escape') closeSearch();
+  }, [closeSearch]);
 
   const iconBtnClass = 'rounded-xl p-2 transition-all duration-150 hover:bg-[var(--srf-hover)] active:scale-95 shrink-0';
 
   return (
     <>
-      <header className="flex top-bar shrink-0 items-center gap-2 px-4 relative overflow-hidden glass-heavy shadow-down-md" style={{ borderBottom: '1px solid var(--brd)' }}>
+      <header className="flex top-bar shrink-0 items-center gap-2 px-4 bg-background border-b border-border">
         {/* Hamburger (mobile) */}
         <button
           onClick={onMenuClick}
@@ -109,16 +103,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
           <PanelLeft size={20} />
         </button>
 
-        {/* View Title — visible when search is collapsed (mobile) / always visible on desktop */}
-        <h1
-          className={`text-base font-semibold truncate transition-all duration-300 ease-in-out md:opacity-100 md:w-auto md:mr-auto ${
-            searchExpanded
-              ? 'opacity-0 w-0 mr-0 overflow-hidden'
-              : 'opacity-100 flex-1'
-          }`}
-        >
-          {viewTitle}
-        </h1>
+        <h1 className="hidden md:block mr-auto truncate text-base font-semibold">{viewTitle}</h1>
 
         {/* Desktop: always-visible search field */}
         <div className="relative hidden md:block flex-1 max-w-md">
@@ -131,23 +116,43 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             placeholder={t('Search notes')}
             className="w-full rounded-xl pl-9 pr-3 py-1.5 text-sm outline-none placeholder:text-muted/50 transition-colors"
             style={{
-              background: 'var(--glass-bg)',
+              background: 'var(--srf)',
               border: '1px solid var(--brd)',
-              boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.15)',
             }}
           />
         </div>
 
-        {/* Mobile: expanding search field with X inside */}
-        <div
-          className={`md:hidden flex items-center transition-all duration-300 ease-in-out overflow-hidden ${
-            searchExpanded
-              ? 'flex-1'
-              : 'w-0 flex-none'
-          }`}
-        >
-          <div className="relative w-full min-w-0">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        {/* Mobile: title and search share the space. The field waits at the right
+            with only its magnifier in view and slides over the title as a whole,
+            so the magnifier of the button becomes the one in the field. */}
+        <div className="relative h-9 min-w-0 flex-1 overflow-clip md:hidden">
+          <h1
+            className={cn(
+              'absolute inset-y-0 left-0 right-11 truncate text-base font-semibold leading-9 transition-opacity duration-150',
+              searchExpanded && 'opacity-0',
+            )}
+          >
+            {viewTitle}
+          </h1>
+
+          <div
+            className={cn(
+              'absolute inset-0 text-muted transition-transform',
+              searchEase,
+              !searchExpanded && 'translate-x-[calc(100%-2.25rem)] pointer-events-none',
+            )}
+          >
+            <div
+              className={cn(
+                'absolute inset-0 rounded-xl border border-border bg-surface transition-opacity',
+                searchEase,
+                !searchExpanded && 'opacity-0',
+              )}
+            />
+            <Search
+              size={20}
+              className={cn('absolute left-2 top-2 transition-transform', searchEase, searchExpanded && 'scale-[0.8]')}
+            />
             <input
               ref={searchInputRef}
               id="global-search-mobile"
@@ -156,34 +161,33 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder={t('Search')}
-              className="w-full rounded-xl pl-9 pr-9 py-1.5 text-sm outline-none placeholder:text-muted/50 transition-colors"
-              style={{
-                background: 'var(--glass-bg)',
-                border: '1px solid var(--brd)',
-                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.15)',
-              }}
+              tabIndex={searchExpanded ? 0 : -1}
+              aria-hidden={!searchExpanded}
+              className={cn(
+                'absolute inset-0 w-full bg-transparent pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted/60',
+                searchExpanded ? 'transition-opacity duration-150' : 'opacity-0',
+              )}
             />
-            <button
-              onClick={handleSearchToggle}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-0.5 text-muted hover:text-foreground"
-              aria-label={t('Close search')}
-              type="button"
-            >
-              <X size={16} />
-            </button>
           </div>
-        </div>
 
-        {/* Mobile search open button — only visible when collapsed */}
-        {!searchExpanded && (
           <button
-            onClick={handleSearchToggle}
-            className={`${iconBtnClass} text-muted hover:text-foreground md:hidden`}
-            aria-label={t('Search')}
+            onClick={closeSearch}
+            tabIndex={searchExpanded ? 0 : -1}
+            className={cn(
+              'absolute right-0 top-0 flex h-9 w-9 items-center justify-center text-muted',
+              searchExpanded ? 'transition-opacity duration-150 delay-100' : 'opacity-0 pointer-events-none',
+            )}
+            aria-label={t('Close search')}
+            aria-hidden={!searchExpanded}
+            type="button"
           >
-            <Search size={20} />
+            <X size={16} />
           </button>
-        )}
+
+          {!searchExpanded && (
+            <button onClick={openSearch} className="absolute right-0 top-0 h-9 w-9 rounded-xl" aria-label={t('Search')} type="button" />
+          )}
+        </div>
 
         {/* Sync status indicator */}
         {isConnected && (

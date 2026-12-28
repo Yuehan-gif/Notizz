@@ -114,7 +114,7 @@ export default function NoteCardContent({ note }: { note: Note }) {
       {note.folder && showFolder && (
         <div className="mt-auto pt-2 flex">
           <span
-            className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium text-accent/90 max-w-full truncate bg-[var(--glass-bg)] border border-[var(--glass-border)]"
+            className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium text-accent/90 max-w-full truncate bg-foreground/5 border border-border"
             title={note.folder}
           >
             {useAbbreviations ? abbreviateText(note.folder) : note.folder}

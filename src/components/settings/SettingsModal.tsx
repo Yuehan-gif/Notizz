@@ -36,7 +36,7 @@ export default function SettingsModal({ open, onOpenChange }: SettingsModalProps
           isClosing ? 'dialog-overlay-closing' : 'dialog-overlay',
         )} />
         <Dialog.Content className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto menu-surface',
+          'fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto bg-background border border-border',
           isClosing ? 'dialog-scale-out' : 'dialog-scale-in',
         )}>
           <Dialog.Title className="sr-only">{t('Settings')}</Dialog.Title>

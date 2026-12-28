@@ -13,6 +13,17 @@ export const PinnableTaskItem = TaskItem.extend({
         parseHTML: (element: HTMLElement) => element.getAttribute('data-pinned') === 'true',
         renderHTML: (attributes: Record<string, unknown>) => (attributes.pinned ? { 'data-pinned': 'true' } : {}),
       },
+      // Place in the list before anything was pinned. Only set while there are pinned items.
+      order: {
+        default: null,
+        keepOnSplit: false,
+        parseHTML: (element: HTMLElement) => {
+          const order = parseInt(element.getAttribute('data-order') ?? '', 10);
+          return Number.isNaN(order) ? null : order;
+        },
+        renderHTML: (attributes: Record<string, unknown>) =>
+          (attributes.order === null ? {} : { 'data-order': String(attributes.order) }),
+      },
     };
   },
 });
@@ -74,23 +85,58 @@ export interface ItemChange {
   previousIndex: number[];
 }
 
-/** Pin or unpin an item. It moves to the end of the pinned ones, or right behind them. */
+/**
+ * Where an item with this original place belongs in a list. The list may have
+ * changed since, so this is the place with the fewest contradictions.
+ */
+function originalIndex(orders: (number | null)[], order: number | null): number {
+  if (order === null) return 0;
+  // Contradictions if the item came first, then corrected step by step
+  let conflicts = orders.filter((other) => other !== null && other < order).length;
+  let best = { index: 0, conflicts };
+  orders.forEach((other, i) => {
+    if (other === null) return;
+    conflicts += other < order ? -1 : 1;
+    if (conflicts < best.conflicts) best = { index: i + 1, conflicts };
+  });
+  return best.index;
+}
+
+/** The indexes of the items in the order they would have without any pins */
+function originalOrder(items: ProseMirrorNode[]): number[] {
+  const result = items.map((_, i) => i).filter((i) => !items[i].attrs.pinned);
+  items.forEach(({ attrs }, i) => {
+    if (attrs.pinned) result.splice(originalIndex(result.map((r) => items[r].attrs.order), attrs.order), 0, i);
+  });
+  return result;
+}
+
+/** Pin or unpin an item. It moves to the end of the pinned ones, or back to where it was. */
 export function togglePinned(state: EditorState, listPos: number, index: number): ItemChange | null {
   const list = state.doc.nodeAt(listPos);
   if (list?.type.name !== 'taskList' || index >= list.childCount) return null;
 
   const items = childrenOf(list);
-  const order = items.map((_, i) => i);
-  const item = items[index];
-  items.splice(index, 1);
-  order.splice(index, 1);
-  const target = items.filter((other) => other.attrs.pinned).length;
-  items.splice(target, 0, item.type.create({ ...item.attrs, pinned: !item.attrs.pinned }, item.content, item.marks));
-  order.splice(target, 0, index);
+  const original = originalOrder(items);
+  const isPinned = (i: number) => (i === index ? !items[i].attrs.pinned : !!items[i].attrs.pinned);
 
+  const pinned = items.map((_, i) => i).filter((i) => i !== index && isPinned(i));
+  if (isPinned(index)) pinned.push(index);
+  const unpinned = items.map((_, i) => i).filter((i) => i !== index && !isPinned(i));
+  if (!isPinned(index)) {
+    const place = new Map(original.map((i, position) => [i, position]));
+    unpinned.splice(originalIndex(unpinned.map((i) => place.get(i)!), place.get(index)!), 0, index);
+  }
+
+  const previousIndex = [...pinned, ...unpinned];
+  const sorted = previousIndex.map((i) => {
+    const { type, attrs, content, marks } = items[i];
+    const order = pinned.length > 0 ? original.indexOf(i) : null;
+    return type.create({ ...attrs, pinned: isPinned(i), order }, content, marks);
+  });
   return {
-    tr: state.tr.replaceWith(listPos, listPos + list.nodeSize, list.type.create(list.attrs, items)),
-    previousIndex: order,
+    tr: state.tr.replaceWith(listPos, listPos + list.nodeSize, list.type.create(list.attrs, sorted)),
+    previousIndex,
   };
 }
 

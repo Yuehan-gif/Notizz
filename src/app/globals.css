@@ -38,52 +38,40 @@
 
 :root,
 .dark {
-  --bg:        #0f0f14;
-  --fg:        #eaeaf0;
-  --srf:       #181822; /* Solid dark surface */
-  --srf-hover: #222232; /* Solid hover surface */
+  /* Three greys with the same tint: page, things on it, menus above it */
+  --bg:        #111314;
+  --fg:        #e9eceb;
+  --srf:       #1b1e1f;
+  --srf-hover: #26292a;
   --brd:       rgba(255,255,255,0.08);
-  --brd-hi:    rgba(255,255,255,0.14);  /* top-edge highlight for 3D */
-  --mut:       #8b8b9e;
+  --mut:       #8f9896;
   --acc:       #5ebbaa;
   --acc-fg:    #ffffff;
 
-  /* Shadow palette */
-  --shadow-sm:  0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
-  --shadow-md:  0 4px 16px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.2);
-  --shadow-lg:  0 8px 32px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.25);
-  --shadow-xl:  0 16px 48px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.3);
 
   /* Glass tints */
   --glass-bg:       rgba(255,255,255,0.05);
-  --glass-bg-heavy: rgba(255,255,255,0.08);
   --glass-border:   rgba(255,255,255,0.10);
 
   /* Solid surface for menus / popovers / dropdowns */
-  --menu-bg:     #1e1e2a;
-  --menu-border:  rgba(255,255,255,0.12);
+  --menu-bg:     #232728;
+  --menu-border:  rgba(255,255,255,0.10);
 
   color-scheme: dark;
 }
 
 .light {
-  --bg:        #f0eff4;
-  --fg:        #1a1a2e;
-  --srf:       #ffffff; /* Solid light surface */
-  --srf-hover: #f4f3f7; /* Solid hover surface */
-  --brd:       rgba(0,0,0,0.06);
-  --brd-hi:    rgba(255,255,255,0.85);
-  --mut:       #6e6e82;
+  --bg:        #f3f5f5;
+  --fg:        #171b1b;
+  --srf:       #ffffff;
+  --srf-hover: #e9eded;
+  --brd:       rgba(0,0,0,0.08);
+  --mut:       #626c6a;
   --acc:       #2d9a84;
   --acc-fg:    #ffffff;
 
-  --shadow-sm:  0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md:  0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
-  --shadow-lg:  0 8px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.05);
-  --shadow-xl:  0 16px 48px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
 
   --glass-bg:       rgba(255,255,255,0.55);
-  --glass-bg-heavy: rgba(255,255,255,0.70);
   --glass-border:   rgba(255,255,255,0.75);
 
   /* Solid surface for menus / popovers / dropdowns */
@@ -144,13 +132,6 @@ body {
   border: 1px solid var(--glass-border);
 }
 
-.glass-heavy {
-  background: var(--glass-bg-heavy);
-  backdrop-filter: blur(32px) saturate(1.5);
-  -webkit-backdrop-filter: blur(32px) saturate(1.5);
-  border: 1px solid var(--glass-border);
-}
-
 /* Solid opaque surface for menus, popovers, dropdowns */
 .menu-surface {
   background: var(--menu-bg);
@@ -161,8 +142,12 @@ body {
 .card-3d {
   background: var(--note-bg, var(--srf));
   border: 1px solid transparent;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: box-shadow 200ms ease;
+}
+
+.light .card-3d {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09);
 }
 
 .card-3d:active {
@@ -173,32 +158,27 @@ body {
 .card-pinned-3d {
   background: var(--note-bg, var(--srf));
   border: 1px solid transparent;
-  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.44), 0 8px 16px rgba(0, 0, 0, 0.28); /* much deeper double drop shadow */
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.25);
   transition: box-shadow 200ms ease;
 }
 
 .light .card-pinned-3d {
-  border: 1px solid transparent;
-  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.14), 0 8px 16px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10), 0 2px 5px rgba(0, 0, 0, 0.06);
 }
 
 .card-pinned-3d:active {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
 }
 
-/* Elevation Shadows */
-.shadow-down-md {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-.light .shadow-down-md {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+/* The card under the finger while it is dragged */
+.card-lift {
+  scale: 1.03;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.25);
+  animation: cardLift 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.shadow-up-md {
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35), 0 -2px 4px rgba(0, 0, 0, 0.2);
-}
-.light .shadow-up-md {
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08), 0 -2px 4px rgba(0, 0, 0, 0.04);
+@keyframes cardLift {
+  from { scale: 1; }
 }
 
 /* ================================================================== */
@@ -318,18 +298,22 @@ body {
   display: flex;
   align-items: center;
   overflow: hidden;
-  padding: 0 0.75rem;
   border-radius: 0.625rem;
   pointer-events: none;
+}
+
+/* The icon is placed, not padded: padding would keep the area from closing completely */
+.checklist-swipe svg {
+  flex-shrink: 0;
+  margin: 0 0.75rem;
   opacity: 0.55;
-  transition: opacity 120ms ease;
+  scale: 0.85;
+  transition: opacity 120ms ease, scale 120ms ease;
 }
 
 .checklist-swipe[data-action="pin"]    { background: var(--acc); color: var(--acc-fg); }
 .checklist-swipe[data-action="delete"] { background: #dc2626; color: #ffffff; justify-content: flex-end; }
-.checklist-swipe.is-armed   { opacity: 1; }
-.checklist-swipe.is-leaving { opacity: 0; }
-.checklist-swipe svg        { flex-shrink: 0; }
+.checklist-swipe.is-armed svg { opacity: 1; scale: 1; }
 
 /* Hide checked items when toggled */
 .tiptap.hide-checked ul[data-type="taskList"] li[data-checked="true"] {
@@ -498,7 +482,7 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 }
 
 /* ================================================================== */
-/*  Note Grid (CSS Grid masonry-like)                                  */
+/*  Note Grid                                                          */
 /* ================================================================== */
 
 .note-grid {

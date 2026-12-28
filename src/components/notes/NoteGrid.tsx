@@ -2,16 +2,14 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import {
-  DndContext, closestCenter, PointerSensor, TouchSensor, KeyboardSensor,
-  useSensor, useSensors, DragEndEvent, DragOverlay, DragStartEvent,
+  DndContext, PointerSensor, TouchSensor, KeyboardSensor,
+  useSensor, useSensors, DragMoveEvent, DragOverlay, DragStartEvent,
 } from '@dnd-kit/core';
-import {
-  SortableContext, rectSortingStrategy, arrayMove,
-} from '@dnd-kit/sortable';
 import { useT } from '@/lib/i18n';
 import { useStore, type Note } from '@/store/useStore';
 import { cn, noteSearchText, noteTags, vibrate } from '@/lib/utils';
-import { useGridReflow } from '@/lib/gridMotion';
+import { moveInOrder, type CardPlace, type GridOrder } from '@/lib/gridOrder';
+import { useGridReflow, type Drop } from '@/lib/gridMotion';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useLatest } from '@/hooks/useLatest';
 import NoteCard from './NoteCard';
@@ -26,13 +24,15 @@ import { AlertTriangle } from 'lucide-react';
 /** Cards are added in steps of this size while scrolling */
 const PAGE_SIZE = 60;
 
-/** The ids of the notes, as the same array until one of them changes */
-function useStableIds(notes: Note[]): string[] {
-  const ids = notes.map((n) => n.id);
-  const [stable, setStable] = useState(ids);
-  if (ids.join() === stable.join()) return stable;
-  setStable(ids);
-  return ids;
+/** Holding a card and moving it less than this selects it */
+const DRAG_DISTANCE = 16;
+/** The finger has to travel this far between two changes of the order, so cards never jump back and forth */
+const REORDER_DISTANCE = 8;
+
+/** The notes with these ids, in this order */
+function pickNotes(notes: Note[], ids: string[]): Note[] {
+  const byId = new Map(notes.map((n) => [n.id, n]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 export default function NoteGrid() {
@@ -48,6 +48,9 @@ export default function NoteGrid() {
   const setEditingNoteId = useStore((s) => s.setEditingNoteId);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
+  // Order of the cards while one of them is dragged
+  const [dragOrder, setDragOrder] = useState<GridOrder | null>(null);
+  const dragRef = useRef({ hasMoved: false, lastX: 0, lastY: 0 });
   const isMobile = useIsMobile();
   const [isNewNote, setIsNewNote] = useState(false);
   const [isEditorClosing, setIsEditorClosing] = useState(false);
@@ -55,7 +58,8 @@ export default function NoteGrid() {
   const [cardRect, setCardRect] = useState<DOMRect | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const skipReflowRef = useRef(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const dropRef = useRef<Drop | null>(null);
 
   // Check URL query parameters on mount to auto-open note from background click
   useEffect(() => {
@@ -160,8 +164,14 @@ export default function NoteGrid() {
   const visibleCount = paging.scope === scope ? paging.count : PAGE_SIZE;
   const hasMore = filtered.length > visibleCount;
 
-  const pinned = useMemo(() => filtered.filter((n) => n.isPinned), [filtered]);
-  const others = useMemo(() => filtered.filter((n) => !n.isPinned), [filtered]);
+  const pinned = useMemo(
+    () => (dragOrder ? pickNotes(filtered, dragOrder.pinned) : filtered.filter((n) => n.isPinned)),
+    [filtered, dragOrder],
+  );
+  const others = useMemo(
+    () => (dragOrder ? pickNotes(filtered, dragOrder.others) : filtered.filter((n) => !n.isPinned)),
+    [filtered, dragOrder],
+  );
   const shownPinned = pinned.slice(0, visibleCount);
   const shownOthers = others.slice(0, Math.max(0, visibleCount - pinned.length));
 
@@ -191,50 +201,72 @@ export default function NoteGrid() {
 
     if (isMobile) vibrate(30);
 
-    // Capture the rendered height of the card
-    const el = document.querySelector(`[data-note-id="${id}"]`);
-    if (el) {
-      setDragHeight(el.getBoundingClientRect().height);
-    } else {
-      setDragHeight(null);
-    }
+    const card = document.querySelector(`[data-note-id="${CSS.escape(id)}"]`);
+    setDragHeight(card ? card.getBoundingClientRect().height : null);
+    setDragOrder({ pinned: pinned.map((n) => n.id), others: others.map((n) => n.id) });
+    dragRef.current = { hasMoved: false, lastX: 0, lastY: 0 };
   };
 
-  const handleDragEnd = (e: DragEndEvent) => {
+  const handleDragMove = ({ active, delta }: DragMoveEvent) => {
+    const drag = dragRef.current;
+    if (Math.hypot(delta.x, delta.y) > DRAG_DISTANCE) drag.hasMoved = true;
+    const grid = gridRef.current;
+    const overlay = overlayRef.current?.getBoundingClientRect();
+    if (!drag.hasMoved || !grid || !overlay || !dragOrder) return;
+    if (Math.hypot(delta.x - drag.lastX, delta.y - drag.lastY) < REORDER_DISTANCE) return;
+
+    // Places in the layout, regardless of any running animation
+    const origin = grid.getBoundingClientRect();
+    const cards = [...grid.querySelectorAll<HTMLElement>('[data-note-id]')].map((el): CardPlace => ({
+      id: el.dataset.noteId!, left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
+    }));
+    const next = moveInOrder(dragOrder, active.id as string, cards, {
+      x: overlay.left + overlay.width / 2 - origin.left,
+      y: overlay.top + overlay.height / 2 - origin.top,
+    }, grid.querySelector<HTMLElement>('[data-grid-divider]')?.offsetTop ?? null);
+    if (!next) return;
+    drag.lastX = delta.x;
+    drag.lastY = delta.y;
+    setDragOrder(next);
+  };
+
+  /** Let the card glide from under the finger into its place */
+  const finishDrag = (id: string) => {
+    const overlay = overlayRef.current;
+    if (overlay) {
+      // The lifted card is slightly enlarged around its centre
+      const rect = overlay.getBoundingClientRect();
+      dropRef.current = {
+        id,
+        rect: {
+          left: rect.left + (rect.width - overlay.offsetWidth) / 2,
+          top: rect.top + (rect.height - overlay.offsetHeight) / 2,
+          height: overlay.offsetHeight,
+        },
+      };
+    }
     setActiveDragId(null);
     setDragHeight(null);
-    const { active, over } = e;
+    setDragOrder(null);
+  };
 
-    // If card was actually dropped on a different position → reorder
-    if (over && active.id !== over.id) {
-      const activeInPinned = pinned.some((n) => n.id === active.id);
-      const overInPinned = pinned.some((n) => n.id === over.id);
+  const handleDragEnd = ({ active }: { active: { id: string | number } }) => {
+    const id = active.id as string;
+    finishDrag(id);
 
-      // Prevent cross-section drops (e.g. unpinned → pinned)
-      if (activeInPinned === overInPinned) {
-        const section = activeInPinned ? pinned : others;
-        const oldIndex = section.findIndex((n) => n.id === active.id);
-        const newIndex = section.findIndex((n) => n.id === over.id);
-        if (oldIndex !== -1 && newIndex !== -1) {
-          const reordered = arrayMove(section, oldIndex, newIndex);
-          const otherSection = activeInPinned ? others : pinned;
-          const allOrdered = activeInPinned ? [...reordered, ...otherSection] : [...otherSection, ...reordered];
-          skipReflowRef.current = true; // the drag already moved the cards into place
-          reorderNotes(allOrdered.map((n) => n.id));
-        }
+    if (dragRef.current.hasMoved) {
+      const before = filtered.filter((n) => n.isPinned).concat(filtered.filter((n) => !n.isPinned));
+      const after = [...pinned, ...others];
+      const isPinned = pinned.some((n) => n.id === id);
+      const wasPinned = !!notes.find((n) => n.id === id)?.isPinned;
+      if (isPinned !== wasPinned || after.some((n, i) => n.id !== before[i].id)) {
+        reorderNotes(after.map((n) => n.id), isPinned === wasPinned ? undefined : { id, isPinned });
       }
-      // After a real reorder, don't show action bar
       return;
     }
 
-    // Card was NOT moved (released in place) → add to selection (show action bar)
-    // Only on mobile (desktop click-drag doesn't trigger this because of distance constraint)
-    if (isMobile) {
-      const id = active.id as string;
-      setSelectedNoteIds((prev) =>
-        prev.includes(id) ? prev : [...prev, id],
-      );
-    }
+    // Held in place without moving it → select. On desktop a drag always moves.
+    if (isMobile) setSelectedNoteIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   };
 
   const handleCreateNote = () => {
@@ -281,39 +313,54 @@ export default function NoteGrid() {
     setSelectedNoteIds([]);
   }
 
-  const activeNote = activeDragId ? notes.find((n) => n.id === activeDragId) : null;
+  // While dragged, the card already looks the way it will in the section it is over
+  const draggedNote = activeDragId ? notes.find((n) => n.id === activeDragId) : undefined;
+  const isDraggedPinned = !!activeDragId && pinned.some((n) => n.id === activeDragId);
+  const activeNote = useMemo(
+    () => (draggedNote && draggedNote.isPinned !== isDraggedPinned ? { ...draggedNote, isPinned: isDraggedPinned } : draggedNote),
+    [draggedNote, isDraggedPinned],
+  );
   const selectedNotes = useMemo(
     () => notes.filter((n) => selectedNoteIds.includes(n.id)),
     [notes, selectedNoteIds],
   );
 
-  // The lists passed to dnd-kit only change when the ids do. Otherwise every
-  // edit of a note would re-render all cards.
-  const pinnedIds = useStableIds(shownPinned);
-  const otherIds = useStableIds(shownOthers);
-
-  useGridReflow(gridRef, `${pinnedIds.join()}|${otherIds.join()}`, `${scope}\n${visibleCount}`, skipReflowRef);
+  const orderKey = `${shownPinned.map((n) => n.id).join()}|${shownOthers.map((n) => n.id).join()}`;
+  useGridReflow(gridRef, orderKey, `${scope}\n${visibleCount}`, dropRef);
 
   const renderCard = (note: Note, index: number) => (
     <NoteCard
       key={note.id}
-      note={note}
+      note={note.id === activeDragId && activeNote ? activeNote : note}
       onOpen={handleNoteClick}
       onConflict={setResolvingConflictNoteId}
       isMobile={isMobile}
       isSelected={selectedNoteIds.includes(note.id)}
       isAnyDragging={activeDragId !== null}
-      index={index}
+      index={skipEntrance ? 0 : index}
       skipEntrance={skipEntrance}
     />
   );
+
+  // The divider stays while the only pinned note is dragged away, so it can be put back
+  const hasDivider = (pinned.length > 0 && shownOthers.length > 0) || !!draggedNote?.isPinned;
+  // One list for both sections: a card that changes sides keeps its element
+  const cells = [
+    ...shownPinned.map(renderCard),
+    hasDivider && (
+      <div key="divider" data-grid-divider className="col-span-full flex items-center gap-3">
+        <div className="flex-1 h-px bg-border" />
+        <span className="text-[10px] font-semibold text-muted uppercase tracking-wider">{t('Others')}</span>
+        <div className="flex-1 h-px bg-border" />
+      </div>
+    ),
+    ...shownOthers.map((note, i) => renderCard(note, shownPinned.length + i)),
+  ];
 
   const emptyText = searchQuery
     ? t('No matching notes found.')
     : activeView === 'archive' ? t('The archive is empty.') : t('No notes yet. Create one!');
 
-  const hasPinned = pinned.length > 0;
-  const hasOthers = shownOthers.length > 0;
 
   return (
     <div className="relative flex flex-col h-full">
@@ -364,41 +411,13 @@ export default function NoteGrid() {
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
           onDragStart={handleDragStart}
+          onDragMove={handleDragMove}
           onDragEnd={handleDragEnd}
+          onDragCancel={({ active }) => finishDrag(active.id as string)}
         >
-          <div ref={gridRef} className="relative">
-          {/* Pinned section */}
-          {hasPinned && (
-            <SortableContext items={pinnedIds} strategy={rectSortingStrategy}>
-              <div className="mb-2">
-                <div className="note-grid">
-                  {shownPinned.map(renderCard)}
-                </div>
-              </div>
-            </SortableContext>
-          )}
-
-          {/* Divider */}
-          {hasPinned && hasOthers && (
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-[10px] font-semibold text-muted/60 uppercase tracking-wider">{t('Others')}</span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
-          )}
-
-          {/* Others section */}
-          {hasOthers && (
-            <SortableContext items={otherIds} strategy={rectSortingStrategy}>
-              <div>
-                <div className="note-grid">
-                  {shownOthers.map((note, i) => renderCard(note, shownPinned.length + i))}
-                </div>
-              </div>
-            </SortableContext>
-          )}
+          <div ref={gridRef} className="relative" onPointerDownCapture={() => { suppressClickRef.current = null; }}>
+            <div className="note-grid">{cells}</div>
 
           {hasMore && <div ref={observeSentinel} className="h-px" />}
           </div>
@@ -406,9 +425,10 @@ export default function NoteGrid() {
           <DragOverlay dropAnimation={null}>
             {activeNote ? (
               <div
+                ref={overlayRef}
                 className={cn(
                   `note-${activeNote.color || 'default'}`,
-                  'flex flex-col overflow-hidden rounded-2xl p-4 opacity-90 ring-2 ring-accent/20',
+                  'card-lift flex flex-col overflow-hidden rounded-2xl p-4 ring-1 ring-accent/30',
                   activeNote.isPinned ? 'card-pinned-3d' : 'card-3d',
                 )}
                 style={dragHeight ? { minHeight: dragHeight } : undefined}

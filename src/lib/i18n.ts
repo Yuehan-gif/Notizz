@@ -109,8 +109,7 @@ const de = {
   'Drag to reorder': 'Zum Verschieben ziehen',
   'Item deleted': 'Eintrag gelöscht',
   'Not saved': 'Nicht gespeichert',
-  'Saving …': 'Speichert …',
-  'Saved': 'Gespeichert',
+  'Not saved yet …': 'Noch nicht gespeichert …',
   'Your latest changes are not saved yet. The storage may be full. Free up some space and keep Notizz open, it will keep trying.':
     'Deine letzten Änderungen sind noch nicht gespeichert. Vielleicht ist der Speicher voll. Gib Platz frei und lass Notizz offen, es wird weiter versucht.',
 

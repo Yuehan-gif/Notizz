@@ -185,11 +185,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Settings Panel */}
         <div
           ref={settingsRef}
-          className="fixed inset-y-0 right-0 z-40 flex w-full flex-col menu-surface !border-x-0 touch-pan-y md:hidden"
+          className="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-background touch-pan-y md:hidden"
           style={{ transform: 'translateX(100%)' }}
           inert={panel !== 'settings'}
         >
-          <header className="flex top-bar shrink-0 items-center gap-3 px-4 shadow-[0_1px_3px_rgba(0,0,0,0.1),_0_2px_8px_-4px_rgba(0,0,0,0.15)] border-b border-border/10">
+          <header className="flex top-bar shrink-0 items-center gap-3 px-4 border-b border-border">
             <button
               onClick={closePanel}
               className="rounded-xl p-1.5 hover:bg-surface-hover text-muted hover:text-foreground shrink-0 transition-transform active:scale-95 duration-100"

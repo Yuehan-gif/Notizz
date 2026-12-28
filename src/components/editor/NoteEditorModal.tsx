@@ -196,7 +196,6 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
   }, []);
 
   const hasCheckedItems = !!note?.content.includes('data-checked="true"');
-  const hasTaskList = !!note?.content.includes('data-type="taskList"');
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setTitle(e.target.value);
@@ -434,12 +433,11 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
               'shrink-0 sticky bottom-0 z-10',
               isClosing && 'note-topbar-hidden',
             )}>
-              <SaveIndicator isDirty={isDirty} updatedAt={note.updatedAt} />
+              <SaveIndicator isDirty={isDirty} />
               <EditorBottomBar
                 editor={editor}
                 showCheckedItems={note.showCheckedItems}
                 hasCheckedItems={hasCheckedItems}
-                hasTaskList={hasTaskList}
                 onToggleShowChecked={handleToggleShowChecked}
                 onUncheckAll={handleUncheckAll}
               />

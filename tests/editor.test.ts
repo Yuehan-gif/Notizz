@@ -67,7 +67,26 @@ describe('Checkliste', () => {
     expect(outline()).toBe('^[ ] Eier | ^[ ] Brot | [ ] Milch');
     open(editor.getHTML());
     pin(0);
-    expect(outline()).toBe('^[ ] Brot | [ ] Eier | [ ] Milch');
+    expect(outline()).toBe('^[ ] Brot | [ ] Milch | [ ] Eier');
+    pin(0);
+    expect(editor.getHTML()).not.toContain('data-order');
+    expect(outline()).toBe('[ ] Milch | [ ] Brot | [ ] Eier');
+  });
+
+  it('stellt beim Lösen die alte Reihenfolge her, auch nach Änderungen', () => {
+    const start = () => open(taskList(...['A', 'B', 'C', 'D', 'E'].map((text) => item(text))));
+    const pin = (index: number) => editor.view.dispatch(togglePinned(editor.state, 0, index)!.tr);
+    start();
+    pin(2); pin(1); pin(4); // C, A, E
+    expect(outline()).toBe('^[ ] C | ^[ ] A | ^[ ] E | [ ] B | [ ] D');
+    pin(0);
+    expect(outline()).toBe('^[ ] A | ^[ ] E | [ ] B | [ ] C | [ ] D');
+    pin(1); pin(0);
+    expect(outline()).toBe('[ ] A | [ ] B | [ ] C | [ ] D | [ ] E');
+    pin(3); // D
+    editor.view.dispatch(deleteItem(editor.state, 0, 1)!.tr); // A
+    pin(0);
+    expect(outline()).toBe('[ ] B | [ ] C | [ ] D | [ ] E');
   });
 
   it('löscht Einträge und holt sie zurück, auch den letzten', () => {

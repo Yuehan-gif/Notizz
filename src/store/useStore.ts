@@ -213,12 +213,14 @@ export const useStore = create<NotizzState>()(
         }));
       },
 
-      reorderNotes: (ids) => {
+      reorderNotes: (ids, pin) => {
         const position = new Map(ids.map((id, index) => [id, index]));
         set((s) => ({
           notes: s.notes.map((n) => {
             const order = position.get(n.id);
-            return order === undefined ? n : { ...n, order, manualOrder: true };
+            if (order === undefined) return n;
+            const moved = { ...n, order, manualOrder: true };
+            return n.id === pin?.id ? { ...moved, isPinned: pin.isPinned, updatedAt: Date.now() } : moved;
           }),
         }));
       },

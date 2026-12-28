@@ -184,8 +184,8 @@ export default function ClientProvider({ children }: { children: React.ReactNode
 
   if (!hydrated) {
     return (
-      <div className="flex h-dvh w-screen items-center justify-center" style={{ background: '#09090b' }}>
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-700 border-t-violet-400" />
+      <div className="flex h-dvh w-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent" />
       </div>
     );
   }

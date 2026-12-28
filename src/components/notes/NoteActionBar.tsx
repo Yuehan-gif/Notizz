@@ -44,8 +44,7 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
         value={isMixedFolder ? '' : first.folder}
         onChange={(folder) => ids.forEach((id) => updateNote(id, { folder }))}
         isMixed={isMixedFolder}
-        expand
-        className="max-w-[160px] sm:max-w-[200px]"
+        className="max-w-[220px]"
       />
       <div className="flex-1 min-w-1" />
 

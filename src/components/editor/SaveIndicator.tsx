@@ -1,34 +1,32 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { Check, Loader2, TriangleAlert } from 'lucide-react';
-import { formatDateTime, useT } from '@/lib/i18n';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { getSaveStatus, subscribeSaveStatus } from '@/lib/storage/persistStorage';
 
-interface SaveIndicatorProps {
-  /** There are edits the store does not have yet */
-  isDirty: boolean;
-  updatedAt: number;
-}
+/** Saving normally takes a moment. Only say something if it takes longer than this. */
+const PATIENCE_MS = 3000;
 
-/** Only says "saved" once the note has reached the device storage. */
-export default function SaveIndicator({ isDirty, updatedAt }: SaveIndicatorProps) {
+/** Says nothing as long as everything reaches the device storage. */
+export default function SaveIndicator({ isDirty }: { /** There are edits the store does not have yet */ isDirty: boolean }) {
   const t = useT();
   const status = useSyncExternalStore(subscribeSaveStatus, getSaveStatus, () => 'saved' as const);
+  const isPending = isDirty || status === 'saving';
 
-  let content;
-  if (status === 'failed') {
-    content = <><TriangleAlert size={11} className="text-red-400" /> {t('Not saved')}</>;
-  } else if (isDirty || status === 'saving') {
-    content = <><Loader2 size={11} className="animate-spin" /> {t('Saving …')}</>;
-  } else {
-    const time = formatDateTime(updatedAt);
-    content = <><Check size={11} className="text-accent" /> {t('Saved')} · {time}</>;
-  }
+  const [isLate, setIsLate] = useState(false);
+  if (!isPending && isLate) setIsLate(false);
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = setTimeout(() => setIsLate(true), PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [isPending]);
 
+  if (status !== 'failed' && !isLate) return null;
   return (
-    <div className="flex h-6 items-center justify-center gap-1 bg-[var(--note-bg)] text-[10px] text-muted tabular-nums">
-      {content}
+    <div role="status" className="flex h-6 items-center justify-center gap-1 bg-surface text-[10px] text-muted">
+      <TriangleAlert size={11} className={status === 'failed' ? 'text-red-400' : 'text-amber-400'} />
+      {status === 'failed' ? t('Not saved') : t('Not saved yet …')}
     </div>
   );
 }

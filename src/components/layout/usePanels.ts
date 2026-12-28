@@ -113,7 +113,11 @@ export function usePanels(refs: PanelRefs) {
       if (!drag.range) {
         const dy = clientY - drag.startY;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK_DISTANCE) return;
-        drag.range = Math.abs(dx) > Math.abs(dy) ? findRange(e.target as Element, dx) : null;
+        const isHorizontal = Math.abs(dx) > Math.abs(dy);
+        // Otherwise the browser takes the swipe for a scroll that is still
+        // running out, and uses the next tap only to stop it
+        if (isHorizontal && e.cancelable) e.preventDefault();
+        drag.range = isHorizontal ? findRange(e.target as Element, dx) : null;
         if (!drag.range) {
           drag = null;
           return;
@@ -121,6 +125,7 @@ export function usePanels(refs: PanelRefs) {
         if (drag.range[0] === -1) setSettingsMounted(true);
         drag.startX = clientX; // start here, without a jump
       } else {
+        if (e.cancelable) e.preventDefault();
         const width = drag.range[1] === 1 ? SIDEBAR_WIDTH : window.innerWidth;
         const position = POSITION[panelRef.current] + dx / width;
         drag.position = Math.min(drag.range[1], Math.max(drag.range[0], position));
@@ -153,7 +158,7 @@ export function usePanels(refs: PanelRefs) {
 
     const options = { passive: true } as const;
     el.addEventListener('touchstart', onStart, options);
-    el.addEventListener('touchmove', onMove, options);
+    el.addEventListener('touchmove', onMove, { passive: false });
     el.addEventListener('touchend', onEnd, options);
     el.addEventListener('touchcancel', onEnd, options);
     return () => {

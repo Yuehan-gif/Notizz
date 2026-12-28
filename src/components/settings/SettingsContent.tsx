@@ -69,7 +69,7 @@ function NoteSettings() {
   return (
     <SettingsGroup title={t('Notes')}>
       <SettingsRow icon={Inbox} label={t('Start view')}>
-        <InlineSelect value={defaultFolder} onChange={setDefaultFolder} options={viewOptions} className="max-w-[45%]" />
+        <InlineSelect value={defaultFolder} onChange={setDefaultFolder} options={viewOptions} />
       </SettingsRow>
       <SettingsRow icon={Calendar} label={t('Sort by')}>
         <InlineSelect

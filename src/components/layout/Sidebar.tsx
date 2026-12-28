@@ -96,7 +96,7 @@ function SortableFolderItem({
         className={cn(
           'flex flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-all select-none min-w-0',
           isActive
-            ? 'bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_2px_4px_rgba(0,0,0,0.15)] border border-accent/20 font-semibold'
+            ? 'bg-accent/15 text-accent border border-accent/20 font-semibold'
             : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
         )}
       >
@@ -315,12 +315,12 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
       {/* Sidebar panel */}
       <aside
         ref={panelRef}
-        className="fixed inset-y-0 left-0 z-50 w-64 flex flex-col glass-heavy border-y-0 border-l-0 shadow-2xl md:static md:!transform-none md:shadow-none md:border-r md:border-border/10 md:bg-background/25"
+        className="fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-background border-r border-border md:static md:!transform-none"
         // Closed until AppShell takes over
         style={{ transform: 'translateX(-100%)' }}
       >
         {/* Header — arrow-left on the left, Notizz on the right */}
-        <div className="flex top-bar shrink-0 items-center justify-between px-4 border-b border-border/10">
+        <div className="flex top-bar shrink-0 items-center justify-between px-4 border-b border-border">
           <button
             onClick={onClose}
             className="rounded-xl p-1.5 hover:bg-surface-hover text-muted hover:text-foreground md:hidden transition-transform active:scale-95 duration-100"
@@ -344,7 +344,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                 className={cn(
                   'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all active:scale-[0.98]',
                   activeView === item.id
-                    ? 'bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_2px_4px_rgba(0,0,0,0.15)] border border-accent/20 font-semibold'
+                    ? 'bg-accent/15 text-accent border border-accent/20 font-semibold'
                     : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
                 )}
               >
@@ -450,7 +450,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
 
           {/* Tags section */}
           {enableHashtags && (
-            <div className="pt-4 border-t border-border/10 mt-4">
+            <div className="pt-4 border-t border-border mt-4">
               <div className="flex items-center justify-between px-3 pb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {t('Tags')}
@@ -471,7 +471,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                       className={cn(
                         'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all select-none active:scale-[0.98]',
                         isActive
-                          ? 'bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_2px_4px_rgba(0,0,0,0.15)] border border-accent/20'
+                          ? 'bg-accent/15 text-accent border border-accent/20'
                           : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
                       )}
                     >

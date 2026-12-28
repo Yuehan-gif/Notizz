@@ -20,6 +20,8 @@ const FLICK_DISTANCE = 36;
 /** A longer press selects text */
 const LONG_PRESS_MS = 400;
 const EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+/** Space between the item and the coloured area next to it */
+const GAP = 8;
 
 const PIN_PATH = '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>';
 const TRASH_PATH = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>';
@@ -56,15 +58,46 @@ const listItems = (view: EditorView, listPos: number) => {
   return list instanceof HTMLElement ? (Array.from(list.children) as HTMLElement[]) : [];
 };
 
-/** Apply a change and let the items slide from their old to their new places. */
-function applyWithSlide(view: EditorView, listPos: number, { tr, previousIndex }: ItemChange) {
+interface SwipedItem {
+  /** Index before the change */
+  index: number;
+  dx: number;
+  backdrop: HTMLElement;
+}
+
+/**
+ * Apply a change and let the items slide from their old to their new places.
+ * The swiped item goes there straight from under the finger, together with the
+ * coloured area next to it, in a single movement.
+ */
+function applyWithSlide(view: EditorView, listPos: number, { tr, previousIndex }: ItemChange, swiped?: SwipedItem) {
   const before = listItems(view, listPos).map((el) => el.getBoundingClientRect().top);
   view.dispatch(tr);
-  if (isReducedMotion()) return;
-  listItems(view, listPos).forEach((el, i) => {
-    const offset = before[previousIndex[i]] - el.getBoundingClientRect().top;
-    if (!offset) return;
-    el.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], { duration: 200, easing: EASING });
+  if (isReducedMotion()) {
+    swiped?.backdrop.remove();
+    return;
+  }
+  const items = listItems(view, listPos);
+  const offsets = items.map((el, i) => before[previousIndex[i]] - el.getBoundingClientRect().top);
+  items.forEach((el, i) => {
+    const offset = offsets[i];
+    if (swiped && previousIndex[i] === swiped.index) {
+      const options = { duration: 260, easing: EASING };
+      // Opaque and on top, because it passes over the others
+      const background = getComputedStyle(view.dom.closest('[data-note-editor]') ?? document.body).backgroundColor;
+      const front = { zIndex: 2, backgroundColor: background };
+      el.animate([
+        { ...front, transform: `translate(${swiped.dx}px, ${offset}px)` },
+        { ...front, transform: 'none' },
+      ], options);
+      const { backdrop } = swiped;
+      backdrop.animate([
+        { width: backdrop.style.width, transform: 'none', opacity: 1 },
+        { width: '0px', transform: `translateY(${-offset}px)`, opacity: 0 },
+      ], { ...options, fill: 'forwards' }).onfinish = () => backdrop.remove();
+    } else if (offset) {
+      el.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], { duration: 240, easing: EASING });
+    }
   });
 }
 
@@ -156,7 +189,7 @@ class SwipeController {
       backdrop.dataset.action = action;
       backdrop.innerHTML = icon(action === 'pin' ? PIN_PATH : TRASH_PATH);
     }
-    const width = Math.max(0, Math.abs(dx) - 8);
+    const width = Math.max(0, Math.abs(dx) - GAP);
     backdrop.style.width = `${width}px`;
     backdrop.style.left = `${dx > 0 ? rect.left : rect.right - width}px`;
 
@@ -187,19 +220,25 @@ class SwipeController {
     else this.swipe = null;
   };
 
-  /** Animate from the finger to an end position, then run `done`. */
+  /** Animate from the finger to an end position, then run `done`. The coloured area keeps up. */
   private settle({ item, dx, moving }: Swipe, to: number, done: () => void) {
     this.swipe = null;
     if (!moving) return;
+    const { backdrop, rect } = moving;
     moving.slide.cancel();
-    const end = item.animate(
-      [{ transform: `translateX(${dx}px)` }, { transform: `translateX(${to}px)` }],
-      { duration: isReducedMotion() ? 0 : 140, easing: EASING, fill: 'forwards' },
-    );
-    moving.backdrop.classList.add('is-leaving');
+    const options = { duration: isReducedMotion() ? 0 : 160, easing: EASING, fill: 'forwards' } as const;
+    const end = item.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${to}px)` }], options);
+    if (to < 0) {
+      // Growing to the left, so its right edge has to stay
+      Object.assign(backdrop.style, { left: 'auto', right: `${document.documentElement.clientWidth - rect.right}px` });
+      backdrop.animate([{ width: backdrop.style.width }, { width: `${rect.width}px` }], options);
+    } else {
+      const start = { left: backdrop.style.left, width: backdrop.style.width };
+      backdrop.animate([start, { left: `${dx > 0 ? rect.left : rect.right}px`, width: '0px' }], options);
+    }
     end.onfinish = () => {
-      moving.backdrop.remove();
       if (!this.view.isDestroyed) done();
+      if (to === 0 || this.view.isDestroyed) backdrop.remove();
       end.cancel();
     };
   }
@@ -208,19 +247,28 @@ class SwipeController {
     this.settle(swipe, 0, () => {});
   }
 
-  private complete(swipe: Swipe, { rect }: NonNullable<Swipe['moving']>) {
+  private complete(swipe: Swipe, { rect, backdrop, slide }: NonNullable<Swipe['moving']>) {
     vibrate(20);
     if (swipe.dx > 0) {
-      this.settle(swipe, 0, () => {
-        const found = locate(this.view, swipe.item);
-        const change = found && togglePinned(this.view.state, found.listPos, found.index);
-        if (change) applyWithSlide(this.view, found.listPos, change);
-      });
+      const found = locate(this.view, swipe.item);
+      const change = found && togglePinned(this.view.state, found.listPos, found.index);
+      if (!change) {
+        this.slideBack(swipe);
+        return;
+      }
+      this.swipe = null;
+      slide.cancel();
+      applyWithSlide(this.view, found.listPos, change, { index: found.index, dx: swipe.dx, backdrop });
       return;
     }
 
     this.settle(swipe, -rect.width - 24, () => {
       const { view } = this;
+      // Closes together with the gap
+      backdrop.animate(
+        [{ height: `${rect.height}px`, opacity: 1 }, { height: '0px', opacity: 0.4 }],
+        { duration: isReducedMotion() ? 0 : 240, easing: EASING, fill: 'forwards' },
+      ).onfinish = () => backdrop.remove();
       const found = locate(view, swipe.item);
       const change = found && deleteItem(view.state, found.listPos, found.index);
       if (!change) return;

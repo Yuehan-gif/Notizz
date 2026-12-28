@@ -1,8 +1,7 @@
 'use client';
 
 import { memo, useRef, useState } from 'react';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { useDraggable } from '@dnd-kit/core';
 import { Archive, ArchiveRestore } from 'lucide-react';
 import { motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue, type PanInfo } from 'framer-motion';
 import { archiveNotes } from '@/lib/noteActions';
@@ -62,7 +61,8 @@ function NoteCard({
   const swipedRef = useRef(false);
   const x = useMotionValue(0);
 
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: note.id });
+  // NoteGrid lays the cards out in their new order while one is dragged
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: note.id });
 
   const canSwipe = isMobile && !isAnyDragging && swipeMode !== 'none';
   const leftOnly = swipeMode === 'left-only';
@@ -77,7 +77,8 @@ function NoteCard({
   };
 
   const handleSwipeEnd = (_: unknown, { offset }: PanInfo) => {
-    if (Math.abs(offset.y) > Math.abs(offset.x)) return;
+    // framer-motion keeps watching the finger while the card is moved by drag and drop
+    if (!canSwipe || Math.abs(offset.y) > Math.abs(offset.x)) return;
     if (offset.x < -ARCHIVE_DISTANCE || (!leftOnly && offset.x > ARCHIVE_DISTANCE)) {
       swipedRef.current = true;
       vibrate(25);
@@ -95,8 +96,6 @@ function NoteCard({
       onClick={handleClick}
       className={cn('relative flex min-w-0 cursor-pointer select-none rounded-2xl', !skipEntrance && 'note-card-enter')}
       style={{
-        transform: CSS.Translate.toString(transform),
-        transition,
         opacity: isDragging ? 0 : 1,
         animationDelay: skipEntrance ? undefined : `${Math.min(index * 30, 300)}ms`,
       }}

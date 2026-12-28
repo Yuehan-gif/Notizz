@@ -153,7 +153,8 @@ export interface NotizzState {
   purgeExpiredTrash: () => void;
   togglePin: (id: string) => void;
   setArchived: (ids: string[], isArchived: boolean) => void;
-  reorderNotes: (ids: string[]) => void;
+  /** @param pin a note that was dragged into or out of the pinned ones */
+  reorderNotes: (ids: string[], pin?: { id: string; isPinned: boolean }) => void;
   resolveConflict: (id: string, choice: 'local' | 'remote' | 'merged', mergedData?: Partial<Note>) => void;
 
   /* folder CRUD */
