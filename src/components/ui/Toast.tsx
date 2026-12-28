@@ -85,6 +85,7 @@ export default function ToastContainer() {
 
   return (
     <div
+      role="status"
       className={cn(
         'fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-[100] w-[90vw] max-w-sm',
         isExiting ? 'toast-exit' : 'toast-enter',
@@ -103,7 +104,7 @@ export default function ToastContainer() {
         <button
           onClick={handleDismiss}
           className="shrink-0 rounded-xl p-1 text-muted hover:bg-surface-hover hover:text-foreground transition-all duration-100 active:scale-90"
-          aria-label="Dismiss"
+          aria-label="Schließen"
         >
           <X size={14} />
         </button>

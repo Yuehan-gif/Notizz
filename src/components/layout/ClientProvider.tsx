@@ -5,7 +5,10 @@ import { Capacitor } from '@capacitor/core';
 import { useStore } from '@/store/useStore';
 import { useHydration } from '@/hooks/useHydration';
 import { syncWithNextcloud } from '@/utils/nextcloudSync';
+import { MotionConfig } from 'framer-motion';
+import LoadErrorScreen from '@/components/ui/LoadErrorScreen';
 import ToastContainer from '@/components/ui/Toast';
+import { runDailyBackup } from '@/lib/backup';
 
 const INTERVAL_MS: Record<string, number> = {
   '10m': 10 * 60 * 1000,
@@ -16,7 +19,8 @@ const INTERVAL_MS: Record<string, number> = {
 const AUTO_SYNC_DEBOUNCE_MS = 3000;
 
 export default function ClientProvider({ children }: { children: React.ReactNode }) {
-  const hydrated = useHydration();
+  const hydration = useHydration();
+  const hydrated = hydration.status === 'ready';
   const theme = useStore((s) => s.theme);
   const syncInterval = useStore((s) => s.syncInterval);
   const ncServerUrl = useStore((s) => s.ncServerUrl);
@@ -30,6 +34,22 @@ export default function ClientProvider({ children }: { children: React.ReactNode
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
   }, [theme]);
+
+  // Housekeeping on start and whenever the app is opened again
+  useEffect(() => {
+    if (!hydrated) return;
+    // Ask the browser not to clear the notes when it needs space
+    void navigator.storage?.persist?.();
+
+    const run = () => {
+      if (document.visibilityState !== 'visible') return;
+      useStore.getState().purgeExpiredTrash();
+      runDailyBackup().catch((error) => console.error('Backup fehlgeschlagen:', error));
+    };
+    run();
+    document.addEventListener('visibilitychange', run);
+    return () => document.removeEventListener('visibilitychange', run);
+  }, [hydrated]);
 
   // Register Service Worker for PWA / Offline support (web only, not inside native APK)
   useEffect(() => {
@@ -151,19 +171,20 @@ export default function ClientProvider({ children }: { children: React.ReactNode
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [hydrated, showNextcloudSync, ncServerUrl]);
 
+  if (hydration.status === 'error') return <LoadErrorScreen error={hydration.error} />;
+
   if (!hydrated) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center" style={{ background: '#09090b' }}>
+      <div className="flex h-dvh w-screen items-center justify-center" style={{ background: '#09090b' }}>
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-700 border-t-violet-400" />
       </div>
     );
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {children}
       <ToastContainer />
-    </>
+    </MotionConfig>
   );
-
 }

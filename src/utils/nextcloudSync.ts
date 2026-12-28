@@ -2,6 +2,7 @@ import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 import Showdown from 'showdown';
 import { useStore, Note, SyncLogEntry, SyncMapEntry } from '@/store/useStore';
+import { normalizeTitle } from '@/lib/noteText';
 import { scheduleNotification, cancelNotification } from './notificationScheduler';
 
 /* ------------------------------------------------------------------ */
@@ -90,7 +91,7 @@ export function htmlToMarkdown(html: string): string {
   if (!html || html === '<p></p>') return '';
   // Preserve empty paragraphs by replacing them with a marker before Turndown processing
   // Turndown would otherwise silently drop empty <p></p> and <p><br></p> tags
-  let processed = html
+  const processed = html
     .replace(/<p><br\s*\/?><\/p>/gi, '<p><!-- empty-line --></p>')
     .replace(/<p>\s*<\/p>/gi, '<p><!-- empty-line --></p>');
   return turndown.turndown(processed).trim();
@@ -175,23 +176,6 @@ function stripHtmlForComparison(html: string): string {
     .replace(/\s+/g, ' ')           // collapse whitespace
     .trim()
     .toLowerCase();
-}
-
-/** Strip _pos..._ts..._ prefixes, _archived_ suffix, and (2) duplicate counters for title comparison */
-export function normalizeTitle(title?: string): string {
-  if (!title) return '';
-  let t = title;
-  let prev = '';
-  while (t !== prev) {
-    prev = t;
-    t = t.replace(/^_pos[a-z0-9_-]+_ts-?\d+_/i, '');
-    t = t.replace(/^_pos[a-z0-9_-]+_/i, '');
-    t = t.replace(/^_ts-?\d+_/i, '');
-    t = t.replace(/\s*_archived_\s*/gi, '');
-    t = t.replace(/\s*\(\d+\)\s*$/gi, '');
-    t = t.trim();
-  }
-  return t.toLowerCase();
 }
 
 /** Build a normalized dedup hash from title and content (folder-independent) */
@@ -1176,7 +1160,7 @@ async function _doSync(result: SyncResult, signal?: AbortSignal): Promise<void> 
 
           // Build the new note object
           const newId = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-          const { extractedOrder, extractedCreatedAt, ...cleanPatch } = patch;
+          const { extractedOrder: _, extractedCreatedAt, ...cleanPatch } = patch;
           const baseNote: Note = {
             id: newId,
             title: '',
@@ -1450,11 +1434,4 @@ async function _doSync(result: SyncResult, signal?: AbortSignal): Promise<void> 
   // Sync completed successfully — clear cursor and update timestamp
   setSyncCursor(null);
   setNcLastSync(Date.now());
-
-  // Auto-dedup: clean up any duplicates that slipped through despite all checks
-  // This ensures the user never has to manually remove duplicates
-  const dedupCount = useStore.getState().deduplicateNotes();
-  if (dedupCount > 0) {
-    result.deleted += dedupCount;
-  }
 }

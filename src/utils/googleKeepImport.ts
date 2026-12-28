@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { Note } from '@/store/useStore';
+import { escapeHtml } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
 /*  Google Keep JSON shape (from Takeout)                              */
@@ -296,17 +297,4 @@ export async function parseGoogleKeepFiles(
   }
 
   return { notes, folders: Array.from(folderSet) };
-}
-
-/* ------------------------------------------------------------------ */
-/*  Helpers                                                            */
-/* ------------------------------------------------------------------ */
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }

@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { Note } from '@/store/useStore';
+import { escapeHtml } from '@/lib/utils';
 import { parseGoogleKeepFiles } from './googleKeepImport';
 
 export interface ImportResult {
@@ -9,6 +10,7 @@ export interface ImportResult {
 }
 
 interface ExportedNoteJson {
+  id?: string;
   title?: string;
   content?: string;
   plainText?: string;
@@ -53,9 +55,10 @@ export async function parseImportFiles(files: FileList): Promise<ImportResult> {
     'notes' in firstParsed &&
     Array.isArray((firstParsed as { notes: unknown[] }).notes)
   ) {
-    const backupObj = firstParsed as { notes: unknown[]; folders?: string[] };
+    const backupObj = firstParsed as { notes: unknown[]; folders?: string[]; folderOrder?: string[] };
     const notes: Note[] = [];
-    const folderSet = new Set<string>(backupObj.folders || []);
+    // folderOrder has the same names in the order the user chose
+    const folderSet = new Set<string>([...(backupObj.folderOrder || []), ...(backupObj.folders || [])]);
 
     backupObj.notes.forEach((item, index) => {
       const parsedNote = convertToNote(item as ExportedNoteJson, index);
@@ -137,7 +140,8 @@ function convertToNote(raw: ExportedNoteJson, order: number): Note | null {
   }
 
   return {
-    id: uuidv4(),
+    // Keeping the id lets a repeated import recognise the note
+    id: typeof raw.id === 'string' && raw.id ? raw.id : uuidv4(),
     title: raw.title || '',
     content,
     folder: raw.folder || '',
@@ -153,13 +157,4 @@ function convertToNote(raw: ExportedNoteJson, order: number): Note | null {
     reminderFired: !!raw.reminderFired,
     conflict: null,
   };
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }

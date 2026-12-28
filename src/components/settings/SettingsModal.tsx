@@ -37,8 +37,8 @@ export default function SettingsModal({ open, onOpenChange }: SettingsModalProps
           'fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto menu-surface',
           isClosing ? 'dialog-scale-out' : 'dialog-scale-in',
         )}>
-          <Dialog.Title className="sr-only">Settings</Dialog.Title>
-          <Dialog.Description className="sr-only">Application settings and preferences</Dialog.Description>
+          <Dialog.Title className="sr-only">Einstellungen</Dialog.Title>
+          <Dialog.Description className="sr-only">Einstellungen der App</Dialog.Description>
           <SettingsContent onClose={animatedClose} />
         </Dialog.Content>
       </Dialog.Portal>

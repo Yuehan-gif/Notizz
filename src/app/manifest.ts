@@ -6,8 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Notizz',
     short_name: 'Notizz',
-    description: 'Offline-first note-taking PWA',
+    description: 'Notizen mit Ordnern und Checklisten, auch ohne Internet',
     start_url: '/',
+    lang: 'de',
     display: 'standalone',
     orientation: 'portrait',
     id: '/',

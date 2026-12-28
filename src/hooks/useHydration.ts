@@ -1,33 +1,42 @@
-'use client';
-
 import { useEffect, useState } from 'react';
 import { useStore } from '@/store/useStore';
 
-/**
- * Returns true once the Zustand persisted store has rehydrated from
- * localStorage.  Gate all store-dependent rendering on this to avoid
- * SSR / hydration mismatches.
- *
- * Uses Zustand's persist middleware `onFinishHydration` callback instead of
- * an arbitrary `requestAnimationFrame` delay, guaranteeing that the store
- * data is actually available before rendering.
- */
-export function useHydration() {
-  const [hydrated, setHydrated] = useState(false);
+export type HydrationState = { status: 'loading' | 'ready' } | { status: 'error'; error: Error };
+
+let loading: Promise<void> | null = null;
+
+/** Load the stored notes once. Rejects if they cannot be read. */
+function loadStore(): Promise<void> {
+  loading ??= new Promise<void>((resolve, reject) => {
+    const stop = useStore.persist.onFinishHydration(() => {
+      stop();
+      resolve();
+    });
+    // Zustand swallows load errors and only reports them here
+    useStore.persist.setOptions({
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    });
+    void useStore.persist.rehydrate();
+  });
+  return loading;
+}
+
+/** Nothing that shows or changes notes may render before this is 'ready'. */
+export function useHydration(): HydrationState {
+  const [state, setState] = useState<HydrationState>({ status: 'loading' });
 
   useEffect(() => {
-    // If already hydrated (e.g., synchronous localStorage), set immediately
-    if (useStore.persist.hasHydrated()) {
-      setHydrated(true);
-      return;
-    }
-
-    const unsub = useStore.persist.onFinishHydration(() => {
-      setHydrated(true);
-    });
-
-    return unsub;
+    let active = true;
+    loadStore().then(
+      () => active && setState({ status: 'ready' }),
+      (error: Error) => active && setState({ status: 'error', error }),
+    );
+    return () => {
+      active = false;
+    };
   }, []);
 
-  return hydrated;
+  return state;
 }

@@ -1,8 +1,18 @@
 import React from 'react';
 import { clsx, type ClassValue } from 'clsx';
+import type { Note } from '@/store/types';
 
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
@@ -74,6 +84,7 @@ export function escapeRegExp(string: string): string {
  * We search in the title and the stripped html content.
  */
 export function extractHashtags(title: string, contentHtml: string): string[] {
+  if (!title.includes('#') && !contentHtml.includes('#')) return [];
   const plainText = (title || '') + ' ' + stripHtml(contentHtml || '');
   // Matches words starting with '#' followed by letters, numbers, underscores or dashes.
   // We use standard Unicode character class escape flags in regex.
@@ -89,6 +100,20 @@ export function extractHashtags(title: string, contentHtml: string): string[] {
   }
   return Array.from(tags);
 }
+
+/** Notes are immutable, so what is derived from one can be kept as long as it exists. */
+function perNote<T>(compute: (note: Note) => T): (note: Note) => T {
+  const cache = new WeakMap<Note, T>();
+  return (note) => {
+    if (!cache.has(note)) cache.set(note, compute(note));
+    return cache.get(note)!;
+  };
+}
+
+export const noteTags = perNote((note) => extractHashtags(note.title, note.content));
+
+/** Lower-case title and text, for the search */
+export const noteSearchText = perNote((note) => `${note.title}\n${stripHtml(note.content)}`.toLowerCase());
 
 /**
  * Highlight matching query strings in plain text.
@@ -134,4 +159,9 @@ export function highlightHtml(html: string, query: string): string {
   });
   
   return highlightedParts.join('');
+}
+
+
+export function vibrate(ms: number) {
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(ms);
 }

@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils';
 import ColorPicker from './ColorPicker';
 import FolderSelect from './FolderSelect';
 import ReminderPopover from './ReminderPopover';
-import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 
 const ToolBtn = ({
   active,
@@ -80,18 +79,10 @@ export function EditorTopBar({
   onFolderChange,
   onClose,
 }: EditorTopBarProps) {
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-
-  const handleConfirmDelete = useCallback(() => {
-    setConfirmDeleteOpen(false);
-    onDelete();
-  }, [onDelete]);
-
   return (
-    <>
       <div className="flex items-center gap-1 bg-surface border-x-0 border-t-0 border-b border-border/30 px-2 py-1.5 shrink-0 shadow-down-md">
         {/* Left group: Back, Reminder, Folder */}
-        <ToolBtn onClick={onClose} label="Back" className="p-1.5 sm:p-2">
+        <ToolBtn onClick={onClose} label="Zurück" className="p-1.5 sm:p-2">
           <ArrowLeft size={18} />
         </ToolBtn>
 
@@ -114,26 +105,19 @@ export function EditorTopBar({
         {/* Right group: Color, Pin, Archive, Delete (exact match with NoteActionBar) */}
         <ColorPicker value={color} onChange={onColorChange} className="p-1.5 sm:p-2 shrink-0" />
 
-        <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? 'Unpin' : 'Pin'} className="p-1.5 sm:p-2">
+        <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? 'Lösen' : 'Anpinnen'} className="p-1.5 sm:p-2">
           <Pin size={18} className={isPinned ? 'fill-accent' : ''} />
         </ToolBtn>
 
-        <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? 'Unarchive' : 'Archive'} className="p-1.5 sm:p-2">
+        <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? 'Aus dem Archiv holen' : 'Archivieren'} className="p-1.5 sm:p-2">
           {isArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
         </ToolBtn>
 
-        <ToolBtn onClick={() => setConfirmDeleteOpen(true)} label="Delete permanently" danger className="p-1.5 sm:p-2">
+        <ToolBtn onClick={onDelete} label="Löschen" danger className="p-1.5 sm:p-2">
           <Trash2 size={18} />
         </ToolBtn>
       </div>
 
-      <ConfirmDeleteDialog
-        open={confirmDeleteOpen}
-        onOpenChange={setConfirmDeleteOpen}
-        count={1}
-        onConfirm={handleConfirmDelete}
-      />
-    </>
   );
 }
 
@@ -179,44 +163,44 @@ export function EditorBottomBar({
   if (!editor) return null;
 
   return (
-    <div className="flex items-center justify-center bg-surface border-x-0 border-b-0 border-t border-border/30 px-1.5 sm:px-2 py-1.5 shrink-0 shadow-up-md">
+    <div className="flex items-center justify-between min-[420px]:justify-center gap-0.5 sm:gap-1.5 overflow-x-auto bg-surface border-x-0 border-b-0 border-t border-border/30 px-1.5 sm:px-2 py-1.5 shrink-0 shadow-up-md">
       {/* Text formatting */}
-      <div className="flex items-center gap-0.5">
-        <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label="Bold" className="p-1.5 sm:p-2">
+      <div className="flex items-center sm:gap-0.5">
+        <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label="Fett" className="p-1.5 sm:p-2">
           <Bold size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label="Italic" className="p-1.5 sm:p-2">
+        <ToolBtn active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label="Kursiv" className="p-1.5 sm:p-2">
           <Italic size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Underline" className="p-1.5 sm:p-2">
+        <ToolBtn active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Unterstrichen" className="p-1.5 sm:p-2">
           <UnderlineIcon size={16} />
         </ToolBtn>
       </div>
 
-      <div className="mx-1 h-1.5 w-1.5 rounded-full bg-muted/40 flex-shrink-0" />
+      <div className="hidden min-[390px]:block h-1 w-1 rounded-full bg-muted/40 flex-shrink-0" />
 
       {/* List types */}
-      <div className="flex items-center gap-0.5">
-        <ToolBtn active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()} label="Toggle checklist" className="p-1.5 sm:p-2">
+      <div className="flex items-center sm:gap-0.5">
+        <ToolBtn active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()} label="Checkliste" className="p-1.5 sm:p-2">
           <ListChecks size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Toggle bullet list" className="p-1.5 sm:p-2">
+        <ToolBtn active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Aufzählung" className="p-1.5 sm:p-2">
           <List size={16} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} label="Toggle numbered list" className="p-1.5 sm:p-2">
+        <ToolBtn active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} label="Nummerierte Liste" className="p-1.5 sm:p-2">
           <ListOrdered size={16} />
         </ToolBtn>
       </div>
 
-      <div className="mx-1 h-1.5 w-1.5 rounded-full bg-muted/40 flex-shrink-0" />
+      <div className="hidden min-[390px]:block h-1 w-1 rounded-full bg-muted/40 flex-shrink-0" />
 
       {/* Checked items tools */}
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-center sm:gap-0.5">
         <ToolBtn
           active={!showCheckedItems && hasTaskList}
           onClick={onToggleShowChecked}
           disabled={!hasCheckedItems}
-          label={showCheckedItems ? 'Hide checked items' : 'Show checked items'}
+          label={showCheckedItems ? 'Erledigte ausblenden' : 'Erledigte einblenden'}
           className="p-1.5 sm:p-2"
         >
           {showCheckedItems ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -225,21 +209,21 @@ export function EditorBottomBar({
         <ToolBtn
           onClick={onUncheckAll}
           disabled={!hasCheckedItems}
-          label="Uncheck all"
+          label="Alle Häkchen entfernen"
           className="p-1.5 sm:p-2"
         >
           <RotateCcw size={16} />
         </ToolBtn>
       </div>
 
-      <div className="mx-1 h-1.5 w-1.5 rounded-full bg-muted/40 flex-shrink-0" />
+      <div className="hidden min-[390px]:block h-1 w-1 rounded-full bg-muted/40 flex-shrink-0" />
 
       {/* Undo / Redo */}
-      <div className="flex items-center gap-0.5">
-        <ToolBtn onClick={handleUndo} disabled={!editor.can().undo()} label="Undo" className="p-1.5 sm:p-2">
+      <div className="flex items-center sm:gap-0.5">
+        <ToolBtn onClick={handleUndo} disabled={!editor.can().undo()} label="Rückgängig" className="p-1.5 sm:p-2">
           <Undo2 size={16} />
         </ToolBtn>
-        <ToolBtn onClick={handleRedo} disabled={!editor.can().redo()} label="Redo" className="p-1.5 sm:p-2">
+        <ToolBtn onClick={handleRedo} disabled={!editor.can().redo()} label="Wiederholen" className="p-1.5 sm:p-2">
           <Redo2 size={16} />
         </ToolBtn>
       </div>

@@ -10,8 +10,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Notizz — Offline Notes",
-  description: "A fast, offline-first note-taking PWA with folders, checklists, and Google Keep import.",
+  title: "Notizz",
+  description: "Schnelle Notizen-App mit Ordnern und Checklisten, funktioniert ohne Internet.",
   manifest: "/manifest.webmanifest",
 };
 
@@ -19,7 +19,7 @@ export const viewport: Viewport = {
   themeColor: "#09090b",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -28,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
+    <html lang="de" className={`${inter.variable} dark`} suppressHydrationWarning>
       <body className="min-h-screen font-sans font-[350] tracking-tight" suppressHydrationWarning>
         <ClientProvider>
           <AppShell>{children}</AppShell>

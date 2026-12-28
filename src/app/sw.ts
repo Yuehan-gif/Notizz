@@ -20,26 +20,32 @@ const serwist = new Serwist({
 
 serwist.addEventListeners();
 
-self.addEventListener('notificationclick', (event: any) => {
+// The project compiles with the DOM types, which do not know the worker side
+interface WindowClient {
+  postMessage(message: unknown): void;
+  focus(): Promise<unknown>;
+}
+interface Clients {
+  matchAll(options: { type: 'window'; includeUncontrolled: boolean }): Promise<WindowClient[]>;
+  openWindow(url: string): Promise<unknown>;
+}
+interface NotificationClickEvent extends Event {
+  notification: Notification;
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+self.addEventListener('notificationclick', (e) => {
+  const event = e as NotificationClickEvent;
   event.notification.close();
   const noteId = event.notification.data?.noteId;
-
   if (!noteId) return;
-
-  const clients = (self as any).clients;
-  if (!clients) return;
+  const { clients } = self as unknown as { clients: Clients };
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList: any[]) => {
-      for (const client of clientList) {
-        if (client.url && 'focus' in client) {
-          client.postMessage({ type: 'OPEN_NOTE', noteId });
-          return client.focus();
-        }
-      }
-      if (clients.openWindow) {
-        return clients.openWindow(`/?openNoteId=${noteId}`);
-      }
-    })
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(([client]) => {
+      if (!client) return clients.openWindow(`/?openNoteId=${noteId}`);
+      client.postMessage({ type: 'OPEN_NOTE', noteId });
+      return client.focus();
+    }),
   );
 });

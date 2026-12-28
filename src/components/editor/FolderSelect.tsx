@@ -16,7 +16,7 @@ interface FolderSelectProps {
 
 /** Truncate folder name for tight spaces */
 function truncateFolder(name: string): string {
-  if (!name) return 'None';
+  if (!name) return 'Kein Ordner';
   if (name.length <= 8) return name;
   return name.slice(0, 8) + '…';
 }
@@ -112,7 +112,7 @@ export default function FolderSelect({
     }
   };
 
-  const displayText = isMixed ? 'Mixed' : value || 'None';
+  const displayText = isMixed ? 'Gemischt' : value || 'Kein Ordner';
   const renderedLabel = expand ? displayText : truncateFolder(displayText);
 
   // Exclude the currently displayed option from the list below so it is not duplicated
@@ -123,7 +123,7 @@ export default function FolderSelect({
     <div
       ref={containerRef}
       className={cn(
-        'relative',
+        'relative min-w-0',
         expand ? 'w-full max-w-[220px]' : 'max-w-[140px]',
         isElevated && 'z-40',
         className,
@@ -152,8 +152,8 @@ export default function FolderSelect({
           type="button"
           onClick={() => setDropdownOpen(!open)}
           aria-expanded={open}
-          aria-label="Select folder"
-          title={isMixed ? 'Multiple folders' : value || 'No folder'}
+          aria-label="Ordner wählen"
+          title={isMixed ? 'Mehrere Ordner' : value || 'Kein Ordner'}
           className="flex w-full items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs text-foreground outline-none cursor-pointer"
         >
           <FolderOpen size={14} className="flex-shrink-0 text-accent" />
@@ -186,7 +186,7 @@ export default function FolderSelect({
                   onClick={() => handleSelect('')}
                   className="flex w-full items-center border-t border-border/30 px-2.5 py-2 text-xs font-medium text-left text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
                 >
-                  <span className="truncate">None</span>
+                  <span className="truncate">Kein Ordner</span>
                 </button>
               )}
 
@@ -211,7 +211,7 @@ export default function FolderSelect({
                       type="text"
                       value={newFolderName}
                       onChange={(e) => setNewFolderName(e.target.value)}
-                      placeholder="Folder name..."
+                      placeholder="Ordnername"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
@@ -231,7 +231,7 @@ export default function FolderSelect({
                       tabIndex={open ? 0 : -1}
                       onClick={handleCreateFolder}
                       className="shrink-0 rounded-lg bg-accent px-1.5 py-1 text-xs font-semibold text-accent-fg hover:opacity-90"
-                      aria-label="Create folder"
+                      aria-label="Ordner anlegen"
                     >
                       <Check size={14} />
                     </button>
@@ -248,7 +248,7 @@ export default function FolderSelect({
                     className="flex w-full items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-accent hover:bg-accent/10 transition-colors cursor-pointer"
                   >
                     <Plus size={14} className="shrink-0" />
-                    <span className="truncate">New Folder</span>
+                    <span className="truncate">Neuer Ordner</span>
                   </button>
                 )}
               </div>

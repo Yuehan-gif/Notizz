@@ -1,69 +1,43 @@
 import { useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { useStore } from '@/store/useStore';
-import { stripHtml } from '@/lib/utils';
+import { stripHtml, truncate } from '@/lib/utils';
+import { useStore, type Note } from '@/store/useStore';
 
-interface UseReminderSchedulerProps {
-  onOpenNote: (noteId: string) => void;
+const CHECK_MS = 10_000;
+
+function showBrowserNotification(note: Note, onOpenNote: (noteId: string) => void) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const notification = new Notification(note.title || 'Erinnerung', {
+    body: truncate(stripHtml(note.content), 100) || 'Kein Inhalt',
+    tag: `reminder-${note.id}`,
+    icon: '/icon-192x192.png',
+    data: { noteId: note.id },
+  });
+  notification.onclick = () => {
+    window.focus();
+    onOpenNote(note.id);
+    notification.close();
+  };
 }
 
-export function useReminderScheduler({ onOpenNote }: UseReminderSchedulerProps) {
-  const notes = useStore((s) => s.notes);
-  const editingNoteId = useStore((s) => s.editingNoteId);
-  const updateNote = useStore((s) => s.updateNote);
-
+/** Fires due reminders while the app is open. In the Android app the system shows them itself. */
+export function useReminderScheduler(onOpenNote: (noteId: string) => void) {
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const isNative = Capacitor.isNativePlatform();
-
-    const checkReminders = () => {
+    const check = () => {
+      const { notes, editingNoteId, updateNoteFromSync } = useStore.getState();
       const now = Date.now();
-
-      notes.forEach((note) => {
-        if (
-          note.reminder &&
-          note.reminder <= now &&
-          !note.reminderFired &&
-          !note.isArchived
-        ) {
-          // Immediately mark as fired to prevent double trigger
-          updateNote(note.id, { reminderFired: true });
-
-          // On native Capacitor APK, Android LocalNotifications handles display
-          if (isNative) return;
-
-          // Trigger browser notification if allowed and note is not currently open
-          if (note.id !== editingNoteId && 'Notification' in window && Notification.permission === 'granted') {
-            const bodyText = stripHtml(note.content).trim();
-            const snippet = bodyText
-              ? bodyText.length > 100
-                ? bodyText.slice(0, 100) + '…'
-                : bodyText
-              : 'No content';
-
-            const notification = new Notification(note.title || 'Notizz Reminder', {
-              body: snippet,
-              tag: `reminder-${note.id}`,
-              icon: '/icon-192x192.png',
-              data: { noteId: note.id },
-            });
-
-            notification.onclick = () => {
-              window.focus();
-              onOpenNote(note.id);
-              notification.close();
-            };
-          }
+      for (const note of notes) {
+        if (!note.reminder || note.reminder > now || note.reminderFired || note.isArchived) continue;
+        // Not an edit by the user, so the modification date stays
+        updateNoteFromSync(note.id, { reminderFired: true });
+        if (!Capacitor.isNativePlatform() && note.id !== editingNoteId) {
+          showBrowserNotification(note, onOpenNote);
         }
-      });
+      }
     };
 
-    // Check immediately on load/change
-    checkReminders();
-
-    // Check every 10 seconds
-    const interval = setInterval(checkReminders, 10000);
-
+    check();
+    const interval = setInterval(check, CHECK_MS);
     return () => clearInterval(interval);
-  }, [notes, editingNoteId, updateNote, onOpenNote]);
+  }, [onOpenNote]);
 }

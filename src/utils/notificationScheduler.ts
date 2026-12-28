@@ -20,7 +20,7 @@ export function noteIdToNotificationId(noteId: string): number {
 
 function buildSnippet(content: string): string {
   const bodyText = stripHtml(content).trim();
-  if (!bodyText) return 'No content';
+  if (!bodyText) return 'Kein Inhalt';
   return bodyText.length > 100 ? bodyText.slice(0, 100) + '…' : bodyText;
 }
 
@@ -29,8 +29,8 @@ async function ensureReminderChannel(): Promise<void> {
   try {
     await LocalNotifications.createChannel({
       id: REMINDER_CHANNEL_ID,
-      name: 'Note Reminders',
-      description: 'Local reminders for your Notizz notes',
+      name: 'Erinnerungen',
+      description: 'Erinnerungen an deine Notizen',
       importance: 4,
       visibility: 1,
       vibration: true,
@@ -99,7 +99,7 @@ export async function scheduleNotification(note: Note): Promise<void> {
         notifications: [
           {
             id: noteIdToNotificationId(note.id),
-            title: note.title || 'Notizz Reminder',
+            title: note.title || 'Erinnerung',
             body: buildSnippet(note.content),
             channelId: REMINDER_CHANNEL_ID,
             schedule: {
@@ -128,7 +128,7 @@ export async function scheduleNotification(note: Note): Promise<void> {
     if (supportsTriggers) {
       await cancelNotification(note.id);
 
-      await reg.showNotification(note.title || 'Notizz Reminder', {
+      await reg.showNotification(note.title || 'Erinnerung', {
         body: buildSnippet(note.content),
         tag: `reminder-${note.id}`,
         icon: '/icon-192x192.png',
