@@ -10,12 +10,12 @@ const EASE = 'duration-[220ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]';
 const MARGIN = 8;
 
 const SIZES = {
-  sm: { row: 'gap-1.5 px-2.5 py-1.5 text-xs font-medium', icon: 14, chevron: 12 },
-  md: { row: 'gap-2 px-3 py-1.5 text-sm', icon: 16, chevron: 14 },
+  sm: { row: 'gap-1.5 h-9 pl-3 pr-2.5 text-sm font-medium', icon: 16, chevron: 14 },
+  md: { row: 'gap-2 h-10 pl-4 pr-3 text-[15px] font-medium', icon: 16, chevron: 16 },
 };
 
 export const menuRowClass =
-  'flex w-full items-center border-t border-border text-left text-foreground hover:bg-surface-hover transition-colors cursor-pointer';
+  'flex w-full items-center justify-between gap-2 border-t border-border text-left text-foreground hover:bg-surface-hover active:bg-surface-hover transition-colors cursor-pointer';
 
 interface MorphMenuProps {
   /** Text on the closed button */
@@ -107,7 +107,7 @@ export default function MorphMenu({
 
   const row = (text: string, isButton: boolean) => (
     <>
-      {Icon && <Icon size={styles.icon} className="shrink-0 text-accent" />}
+      {Icon && <Icon size={styles.icon} className="shrink-0 text-muted max-[359px]:hidden" />}
       <span className={cn('min-w-0 flex-1 truncate text-left', labelClassName)}>{text}</span>
       <ChevronDown
         size={styles.chevron}
@@ -136,7 +136,7 @@ export default function MorphMenu({
 
       <div
         className={cn(
-          'absolute top-0 overflow-hidden rounded-xl border border-[var(--menu-border)] bg-[var(--menu-bg)]',
+          'absolute top-0 overflow-hidden rounded-[1.25rem] border border-[var(--menu-border)] bg-[var(--menu-bg)]',
           'transition-[width,box-shadow]', EASE,
           align === 'right' ? 'right-0' : 'left-0',
           isOpen ? 'shadow-xl' : 'shadow-none',
@@ -162,7 +162,7 @@ export default function MorphMenu({
           aria-hidden={!isOpen}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="max-h-60 overflow-y-auto">{children({ isOpen, close })}</div>
+            <div className="max-h-[13.75rem] overflow-y-auto overscroll-contain">{children({ isOpen, close })}</div>
           </div>
         </div>
       </div>

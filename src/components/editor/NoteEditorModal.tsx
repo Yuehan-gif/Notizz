@@ -321,7 +321,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
               : (isClosing ? 'note-editor-collapse' : 'note-editor-expand'),
             'md:inset-6 md:rounded-3xl card-3d md:shadow-2xl',
           )}
-          style={{ background: bgStyle, ...flipVars }}
+          style={{ background: bgStyle, '--editor-bg': bgStyle, ...flipVars } as React.CSSProperties}
           data-note-editor
           onOpenAutoFocus={(e) => e.preventDefault()}
           // Tapping a toast must not close the note
@@ -416,8 +416,8 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
                   placeholder={t('Title')}
                   rows={1}
                   className={cn(
-                    'mt-4 w-full resize-none bg-transparent text-xl font-bold',
-                    'placeholder:text-muted/40 outline-none',
+                    'mt-3 w-full resize-none bg-transparent text-2xl font-bold tracking-tight',
+                    'placeholder:text-muted/60 outline-none',
                     'leading-snug px-0',
                   )}
                   style={{ fieldSizing: 'content' } as React.CSSProperties}

@@ -91,14 +91,14 @@ function NoteSettings() {
           ]}
         />
       </SettingsRow>
-      <SettingsRow icon={ListChecks} label={t('Checked items last')} hint={t('Move checked items to the end of the list')}>
+      <SettingsRow icon={ListChecks} label={t('Checked items last')}>
         <Toggle
           label={t('Checked items last')}
           checked={checkboxSortMode === 'move'}
           onChange={(on) => setCheckboxSortMode(on ? 'move' : 'stay')}
         />
       </SettingsRow>
-      <SettingsRow icon={Hand} label={t('Swipe to archive')} hint={t('Swipe cards sideways on the phone')}>
+      <SettingsRow icon={Hand} label={t('Swipe to archive')}>
         <InlineSelect
           value={swipeMode}
           onChange={(v) => setSwipeMode(v as SwipeMode)}
@@ -132,10 +132,10 @@ export default function SettingsContent({ onClose, panelMode = false }: Settings
     <div className="space-y-6">
       {!panelMode && (
         <div className="flex items-center justify-between">
-          <span className="text-lg font-semibold">{t('Settings')}</span>
+          <span className="text-xl font-bold tracking-tight">{t('Settings')}</span>
           <button
             onClick={onClose}
-            className="rounded-xl p-1.5 text-muted hover:bg-surface-hover hover:text-foreground transition-all duration-100 active:scale-95"
+            className="grid h-10 w-10 place-items-center rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 transition-all duration-150 active:scale-110"
             aria-label={t('Close settings')}
           >
             <X size={18} />

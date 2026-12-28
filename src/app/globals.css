@@ -16,6 +16,7 @@
   --color-muted: var(--mut);
   --color-accent: var(--acc);
   --color-accent-fg: var(--acc-fg);
+  --color-danger: var(--danger);
 }
 
 /* ================================================================== */
@@ -27,6 +28,7 @@
      the first variable on Android, the browser fills in env() elsewhere. */
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --pin-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
 }
 
@@ -44,10 +46,12 @@
   --srf:       #1b1e1f;
   --srf-hover: #26292a;
   --brd:       rgba(255,255,255,0.08);
-  --mut:       #8f9896;
+  --mut:       #9aa3a1;
   --acc:       #5ebbaa;
-  --acc-fg:    #ffffff;
-
+  --acc-fg:    #0b211c;
+  --track:     #3a4041;
+  --card-line: rgba(255,255,255,0.09);
+  --danger:    #ff7b78;
 
   /* Glass tints */
   --glass-bg:       rgba(255,255,255,0.05);
@@ -66,10 +70,12 @@
   --srf:       #ffffff;
   --srf-hover: #e9eded;
   --brd:       rgba(0,0,0,0.08);
-  --mut:       #626c6a;
-  --acc:       #2d9a84;
+  --mut:       #5b6563;
+  --acc:       #1f7f6c;
   --acc-fg:    #ffffff;
-
+  --track:     #d3dad9;
+  --card-line: rgba(0,0,0,0.08);
+  --danger:    #c62f2f;
 
   --glass-bg:       rgba(255,255,255,0.55);
   --glass-border:   rgba(255,255,255,0.75);
@@ -86,22 +92,22 @@
 /* ================================================================== */
 
 .note-default  { --note-bg: var(--srf); }
-.note-coral    { --note-bg: #5c2426; }
-.note-peach    { --note-bg: #362216; }
-.note-sand     { --note-bg: #2d2817; }
-.note-mint     { --note-bg: #162a22; }
-.note-sage     { --note-bg: #1e2a1b; }
-.note-fog      { --note-bg: #192433; }
-.note-storm    { --note-bg: #221933; }
+.note-coral    { --note-bg: #402526; }
+.note-peach    { --note-bg: #3b2a1d; }
+.note-sand     { --note-bg: #36301a; }
+.note-mint     { --note-bg: #1b352a; }
+.note-sage     { --note-bg: #28341f; }
+.note-fog      { --note-bg: #1f2e41; }
+.note-storm    { --note-bg: #2f2542; }
 
 .light .note-default { --note-bg: var(--srf); }
-.light .note-coral   { --note-bg: #ffcdd2; }
-.light .note-peach   { --note-bg: #ffe0b2; }
-.light .note-sand    { --note-bg: #fff9c4; }
-.light .note-mint    { --note-bg: #c8e6c9; }
-.light .note-sage    { --note-bg: #dcedc8; }
-.light .note-fog     { --note-bg: #bbdefb; }
-.light .note-storm   { --note-bg: #e1bee7; }
+.light .note-coral   { --note-bg: #fbdedd; }
+.light .note-peach   { --note-bg: #fde6cf; }
+.light .note-sand    { --note-bg: #fbf2c8; }
+.light .note-mint    { --note-bg: #d5efe1; }
+.light .note-sage    { --note-bg: #e4f0d5; }
+.light .note-fog     { --note-bg: #d9e8f9; }
+.light .note-storm   { --note-bg: #eadff6; }
 
 /* ================================================================== */
 /*  Base Styles                                                        */
@@ -138,36 +144,11 @@ body {
   border: 1px solid var(--menu-border);
 }
 
-/* 3D raised card — pillow effect */
+/* Card with a fine line. Only what floats has a shadow. */
 .card-3d {
   background: var(--note-bg, var(--srf));
-  border: 1px solid transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: box-shadow 200ms ease;
-}
-
-.light .card-3d {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09);
-}
-
-.card-3d:active {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* Pinned 3D raised card — higher elevation, floating */
-.card-pinned-3d {
-  background: var(--note-bg, var(--srf));
-  border: 1px solid transparent;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.25);
-  transition: box-shadow 200ms ease;
-}
-
-.light .card-pinned-3d {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10), 0 2px 5px rgba(0, 0, 0, 0.06);
-}
-
-.card-pinned-3d:active {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+  /* Half transparent on top of the card's own colour, so it fits every colour */
+  border: 1px solid var(--card-line);
 }
 
 /* The card under the finger while it is dragged */
@@ -245,21 +226,74 @@ body {
 .tiptap ul[data-type="taskList"] li {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.15rem 0;
+  gap: 0.625rem;
+  padding: 0.3rem 0;
 }
 
-.tiptap ul[data-type="taskList"] li > label {
+.tiptap ul[data-type="taskList"] li p,
+.list-drag-overlay-list[data-type="taskList"] li p {
+  margin: 0;
+  line-height: 1.5rem;
+}
+
+.tiptap ul[data-type="taskList"] li > label,
+.list-drag-overlay-list[data-type="taskList"] > li > label {
+  position: relative;
   flex-shrink: 0;
-  margin-top: 0.2rem;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
 }
 
-.tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--acc);
+/* Easier to hit than it looks */
+.tiptap ul[data-type="taskList"] li > label::before {
+  content: '';
+  position: absolute;
+  inset: -0.3rem -0.4rem -0.3rem -0.8rem;
+}
+
+.tiptap ul[data-type="taskList"] li > label input[type="checkbox"],
+.list-drag-overlay-list[data-type="taskList"] > li > label input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  border-radius: 0.45rem;
   cursor: pointer;
-  border-radius: 4px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.tiptap ul[data-type="taskList"] li > label input[type="checkbox"]::before,
+.list-drag-overlay-list[data-type="taskList"] > li > label input[type="checkbox"]::before {
+  content: '';
+  width: 0.85rem;
+  height: 0.85rem;
+  background: var(--acc-fg);
+  mask: var(--check-icon) center / contain no-repeat;
+  opacity: 0;
+  scale: 0.5;
+  transition: opacity 120ms ease, scale 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tiptap ul[data-type="taskList"] li > label input[type="checkbox"]:checked,
+.list-drag-overlay-list[data-type="taskList"] > li > label input[type="checkbox"]:checked {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+
+.tiptap ul[data-type="taskList"] li > label input[type="checkbox"]:checked::before,
+.list-drag-overlay-list[data-type="taskList"] > li > label input[type="checkbox"]:checked::before {
+  opacity: 1;
+  scale: 1;
+}
+
+.tiptap ul[data-type="taskList"] li > label input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
 }
 
 .tiptap ul[data-type="taskList"] li > div {
@@ -418,20 +452,9 @@ body {
 .list-drag-overlay-list[data-type="taskList"] > li {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.15rem 2.5rem 0.15rem 0;
+  gap: 0.625rem;
+  padding: 0.3rem 2.5rem 0.3rem 0;
   position: relative;
-}
-
-.list-drag-overlay-list[data-type="taskList"] > li > label {
-  flex-shrink: 0;
-  margin-top: 0.2rem;
-}
-
-.list-drag-overlay-list[data-type="taskList"] > li > label input[type="checkbox"] {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--acc);
 }
 
 .list-drag-overlay-list[data-type="taskList"] > li > div {
@@ -551,14 +574,14 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 }
 
 @keyframes noteReveal {
-  from { clip-path: inset(var(--flip-y) var(--flip-r) var(--flip-b) var(--flip-x) round 1rem); }
+  from { clip-path: inset(var(--flip-y) var(--flip-r) var(--flip-b) var(--flip-x) round 1.25rem); }
   to   { clip-path: inset(0 0 0 0 round 0); }
 }
 
 /* Not noteReveal in reverse: an animation with the same name would not restart */
 @keyframes noteConceal {
   from { clip-path: inset(0 0 0 0 round 0); }
-  to   { clip-path: inset(var(--flip-y) var(--flip-r) var(--flip-b) var(--flip-x) round 1rem); }
+  to   { clip-path: inset(var(--flip-y) var(--flip-r) var(--flip-b) var(--flip-x) round 1.25rem); }
 }
 
 @keyframes noteVanish {
@@ -655,23 +678,31 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
   }
 }
 
-/* FAB entrance — bouncier */
+/* FAB entrance */
 .fab-entrance {
-  animation: fabBounceIn 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: fabIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes fabBounceIn {
+@keyframes fabIn {
   from {
     opacity: 0;
-    transform: scale(0) rotate(-45deg);
+    transform: scale(0.8);
   }
-  60% {
-    opacity: 1;
-    transform: scale(1.12) rotate(0deg);
-  }
-  to {
-    transform: scale(1) rotate(0deg);
-  }
+}
+
+/* Settings: lines between rows start where the text starts */
+.settings-group > * {
+  position: relative;
+}
+
+.settings-group > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3rem;
+  right: 1rem;
+  height: 1px;
+  background: var(--brd);
 }
 
 /* Slide-up entrance */
@@ -797,4 +828,27 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.theme-switch *:not([data-own-swipe]) {
+  transition: none !important;
+}
+
+/* Switched on button in a bar: a circle, although the area to tap is larger */
+.tool-active {
+  position: relative;
+  isolation: isolate;
+}
+
+.tool-active::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: max(2.25rem, 100% - 0.5rem);
+  height: 2.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
 }

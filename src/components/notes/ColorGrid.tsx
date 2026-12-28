@@ -24,24 +24,28 @@ interface ColorGridProps {
 export default function ColorGrid({ value, onChange }: ColorGridProps) {
   const t = useT();
   return (
-    <div className="grid grid-cols-4 gap-2">
+    <div className="grid grid-cols-4 gap-1">
       {COLORS.map((c) => (
         <button
           key={c.key}
           onClick={() => onChange(c.key)}
           className={cn(
-            'h-9 w-9 rounded-full border-2 transition-transform hover:scale-110 shadow-md flex items-center justify-center relative',
+            'group grid h-11 w-11 place-items-center rounded-full',
             `note-${c.key}`,
-            value === c.key ? 'ring-2 ring-white scale-105 z-10' : 'opacity-85 hover:opacity-100',
           )}
-          style={{ backgroundColor: 'var(--note-bg)', borderColor: c.ring }}
           aria-label={t(c.label)}
           aria-pressed={value === c.key}
           title={t(c.label)}
         >
-          {value === c.key && (
-            <Check size={14} className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
-          )}
+          <span
+            className={cn(
+              'grid h-9 w-9 place-items-center rounded-full border transition-transform duration-150 group-active:scale-110',
+              value === c.key && 'ring-2 ring-accent ring-offset-2 ring-offset-[var(--menu-bg)]',
+            )}
+            style={{ backgroundColor: 'var(--note-bg)', borderColor: c.ring }}
+          >
+            {value === c.key && <Check size={16} strokeWidth={2.5} className="text-accent" />}
+          </span>
         </button>
       ))}
     </div>

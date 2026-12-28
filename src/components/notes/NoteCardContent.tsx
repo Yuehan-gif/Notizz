@@ -16,11 +16,11 @@ function Block({ block, hasTitle, query }: { block: PreviewBlock; hasTitle: bool
         {block.items.map((item, i) => (
           <li key={i} className="flex items-start gap-2 text-sm">
             {item.checked ? (
-              <CheckSquare size={14} className="mt-0.5 flex-shrink-0 text-accent/60" />
+              <CheckSquare size={14} className="mt-0.5 flex-shrink-0 text-accent" />
             ) : (
               <Square size={14} className="mt-0.5 flex-shrink-0 text-muted" />
             )}
-            <span className={cn('leading-snug break-words truncate', item.checked && 'line-through opacity-50')}>
+            <span className={cn('leading-snug break-words truncate', item.checked && 'line-through opacity-60')}>
               {highlightText(
                 item.text.length > MAX_ITEM_CHARS ? `${item.text.slice(0, MAX_ITEM_CHARS)}…` : item.text,
                 query,
@@ -80,14 +80,14 @@ export default function NoteCardContent({ note }: { note: Note }) {
   return (
     <div className="flex flex-col flex-1 min-h-0 min-w-0">
       {note.conflict && (
-        <div className="mb-2 flex items-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 text-[9px] font-bold text-amber-400 self-start z-10">
-          <AlertTriangle size={10} className="animate-pulse" />
+        <div className="mb-2 flex items-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 text-xs font-semibold text-foreground self-start z-10">
+          <AlertTriangle size={10} />
           {t('Sync conflict')}
         </div>
       )}
 
       {note.isPinned && !hasTitle && (
-        <div className="mb-1.5 flex justify-end">
+        <div className="absolute right-4 top-4">
           <Pin size={12} className="text-accent fill-accent" />
         </div>
       )}
@@ -109,12 +109,12 @@ export default function NoteCardContent({ note }: { note: Note }) {
         </div>
       )}
 
-      {!hasTitle && blocks.length === 0 && <p className="text-sm text-muted/40 italic">{t('Empty note')}</p>}
+      {!hasTitle && blocks.length === 0 && <p className="text-sm text-muted">{t('Empty note')}</p>}
 
       {note.folder && showFolder && (
-        <div className="mt-auto pt-2 flex">
+        <div className="mt-auto pt-2.5 -ml-1 flex">
           <span
-            className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium text-accent/90 max-w-full truncate bg-foreground/5 border border-border"
+            className="inline-block max-w-full truncate rounded-full bg-foreground/[0.07] px-2.5 text-xs font-medium leading-6 text-foreground/75"
             title={note.folder}
           >
             {useAbbreviations ? abbreviateText(note.folder) : note.folder}

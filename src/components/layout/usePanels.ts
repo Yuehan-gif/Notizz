@@ -82,7 +82,7 @@ export function usePanels(refs: PanelRefs) {
 
     /** Which way the panels may move for this gesture, null if not at all */
     const findRange = (target: Element, dx: number): [number, number] | null => {
-      if (target.closest('input, textarea')) return null;
+      if (target.closest('input, textarea, [data-own-swipe]')) return null;
       if (panelRef.current === 'sidebar') return [0, 1];
       if (panelRef.current === 'settings') return [-1, 0];
       if (!target.closest('[data-nav-swipe]')) return null;

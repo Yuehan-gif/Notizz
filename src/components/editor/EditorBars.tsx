@@ -34,14 +34,14 @@ const ToolBtn = ({
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      'rounded-xl p-2 transition-all duration-100 active:scale-95 shrink-0',
+      'grid h-11 place-items-center rounded-full transition-all duration-150 active:scale-110',
       disabled
-        ? 'text-muted/50 cursor-not-allowed opacity-50'
+        ? 'text-foreground/70 cursor-not-allowed opacity-35'
         : active
-          ? 'bg-accent/15 text-accent border border-accent/20'
+          ? 'tool-active text-accent'
           : danger
-            ? 'text-red-400 border border-transparent hover:bg-red-500/15 hover:text-red-300'
-            : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+            ? 'text-danger hover:bg-danger/10'
+            : 'text-foreground/70 hover:bg-foreground/5 hover:text-foreground',
       className,
     )}
     aria-label={label}
@@ -82,40 +82,40 @@ export function EditorTopBar({
 }: EditorTopBarProps) {
   const t = useT();
   return (
-      <div className="flex items-center gap-1 bg-surface border-x-0 border-t-0 border-b border-border px-2 pt-[calc(0.375rem+var(--safe-top))] pb-1.5 md:pt-1.5 shrink-0">
+      <div className="flex items-center sm:gap-1 bg-[var(--editor-bg)] border-b border-border px-2 pt-[calc(0.25rem+var(--safe-top))] pb-1 md:pt-1 shrink-0">
         {/* Left group: Back, Reminder, Folder */}
-        <ToolBtn onClick={onClose} label={t('Back')} className="p-1.5 sm:p-2">
-          <ArrowLeft size={18} />
+        <ToolBtn onClick={onClose} label={t('Back')} className="w-9 shrink-0 sm:w-11">
+          <ArrowLeft size={19} />
         </ToolBtn>
 
         <ReminderPopover
           reminder={reminder}
           onChange={onReminderChange}
-          className="p-1.5 sm:p-2 shrink-0"
+          className="shrink-0"
         />
 
         <FolderSelect
           value={folder}
           onChange={onFolderChange}
-          className="max-w-[220px]"
+          className="mx-0.5 max-w-[220px]"
         />
 
         {/* Flexible spacer */}
         <div className="flex-1 min-w-1" />
 
         {/* Right group: Color, Pin, Archive, Delete (exact match with NoteActionBar) */}
-        <ColorPicker value={color} onChange={onColorChange} className="p-1.5 sm:p-2 shrink-0" />
+        <ColorPicker value={color} onChange={onColorChange} className="shrink-0" />
 
-        <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? t('Unpin') : t('Pin')} className="p-1.5 sm:p-2">
-          <Pin size={18} className={isPinned ? 'fill-accent' : ''} />
+        <ToolBtn active={isPinned} onClick={onTogglePin} label={isPinned ? t('Unpin') : t('Pin')} className="w-9 shrink-0 sm:w-11">
+          <Pin size={19} className={isPinned ? 'fill-accent' : ''} />
         </ToolBtn>
 
-        <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? t('Move out of archive') : t('Move to archive')} className="p-1.5 sm:p-2">
-          {isArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
+        <ToolBtn active={isArchived} onClick={onToggleArchive} label={isArchived ? t('Move out of archive') : t('Move to archive')} className="w-9 shrink-0 sm:w-11">
+          {isArchived ? <ArchiveRestore size={19} /> : <Archive size={19} />}
         </ToolBtn>
 
-        <ToolBtn onClick={onDelete} label={t('Delete')} danger className="p-1.5 sm:p-2">
-          <Trash2 size={18} />
+        <ToolBtn onClick={onDelete} label={t('Delete')} danger className="w-9 shrink-0 sm:w-11">
+          <Trash2 size={19} />
         </ToolBtn>
       </div>
 
@@ -163,67 +163,67 @@ export function EditorBottomBar({
   if (!editor) return null;
 
   return (
-    <div className="flex items-center justify-between min-[420px]:justify-center gap-0.5 sm:gap-1.5 overflow-x-auto bg-surface border-x-0 border-b-0 border-t border-border px-1.5 sm:px-2 pt-1.5 pb-[calc(0.375rem+var(--safe-bottom))] md:pb-1.5 shrink-0">
+    <div className="flex items-center justify-center gap-0.5 sm:gap-1.5 bg-[var(--editor-bg)] border-t border-border px-1.5 sm:px-2 pt-1 pb-[calc(0.25rem+var(--safe-bottom))] md:pb-1 shrink-0">
       {/* Text formatting */}
-      <div className="flex items-center sm:gap-0.5">
-        <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label={t('Bold')} className="p-1.5 sm:p-2">
-          <Bold size={16} />
+      <div className="flex max-w-[132px] flex-[3] items-center">
+        <ToolBtn active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()} label={t('Bold')} className="flex-1">
+          <Bold size={18} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label={t('Italic')} className="p-1.5 sm:p-2">
-          <Italic size={16} />
+        <ToolBtn active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()} label={t('Italic')} className="flex-1">
+          <Italic size={18} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()} label={t('Underline')} className="p-1.5 sm:p-2">
-          <UnderlineIcon size={16} />
+        <ToolBtn active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()} label={t('Underline')} className="flex-1">
+          <UnderlineIcon size={18} />
         </ToolBtn>
       </div>
 
-      <div className="hidden min-[390px]:block h-1 w-1 rounded-full bg-muted/40 flex-shrink-0" />
+      <div className="h-4 w-px shrink-0 bg-border" />
 
       {/* List types */}
-      <div className="flex items-center sm:gap-0.5">
-        <ToolBtn active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()} label={t('Checklist')} className="p-1.5 sm:p-2">
-          <ListChecks size={16} />
+      <div className="flex max-w-[132px] flex-[3] items-center">
+        <ToolBtn active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()} label={t('Checklist')} className="flex-1">
+          <ListChecks size={18} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} label={t('Bullet list')} className="p-1.5 sm:p-2">
-          <List size={16} />
+        <ToolBtn active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()} label={t('Bullet list')} className="flex-1">
+          <List size={18} />
         </ToolBtn>
-        <ToolBtn active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} label={t('Numbered list')} className="p-1.5 sm:p-2">
-          <ListOrdered size={16} />
+        <ToolBtn active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()} label={t('Numbered list')} className="flex-1">
+          <ListOrdered size={18} />
         </ToolBtn>
       </div>
 
-      <div className="hidden min-[390px]:block h-1 w-1 rounded-full bg-muted/40 flex-shrink-0" />
+      <div className="h-4 w-px shrink-0 bg-border" />
 
       {/* Checked items tools */}
-      <div className="flex items-center sm:gap-0.5">
+      <div className="flex max-w-[88px] flex-[2] items-center">
         <ToolBtn
           active={!showCheckedItems}
           onClick={onToggleShowChecked}
           label={showCheckedItems ? t('Hide checked items') : t('Show checked items')}
-          className="p-1.5 sm:p-2"
+          className="flex-1"
         >
-          {showCheckedItems ? <Eye size={16} /> : <EyeOff size={16} />}
+          {showCheckedItems ? <Eye size={18} /> : <EyeOff size={18} />}
         </ToolBtn>
 
         <ToolBtn
           onClick={onUncheckAll}
           disabled={!hasCheckedItems}
           label={t('Uncheck all')}
-          className="p-1.5 sm:p-2"
+          className="flex-1"
         >
-          <RotateCcw size={16} />
+          <RotateCcw size={18} />
         </ToolBtn>
       </div>
 
-      <div className="hidden min-[390px]:block h-1 w-1 rounded-full bg-muted/40 flex-shrink-0" />
+      <div className="h-4 w-px shrink-0 bg-border" />
 
       {/* Undo / Redo */}
-      <div className="flex items-center sm:gap-0.5">
-        <ToolBtn onClick={handleUndo} disabled={!editor.can().undo()} label={t('Undo')} className="p-1.5 sm:p-2">
-          <Undo2 size={16} />
+      <div className="flex max-w-[88px] flex-[2] items-center">
+        <ToolBtn onClick={handleUndo} disabled={!editor.can().undo()} label={t('Undo')} className="flex-1">
+          <Undo2 size={18} />
         </ToolBtn>
-        <ToolBtn onClick={handleRedo} disabled={!editor.can().redo()} label={t('Redo')} className="p-1.5 sm:p-2">
-          <Redo2 size={16} />
+        <ToolBtn onClick={handleRedo} disabled={!editor.can().redo()} label={t('Redo')} className="flex-1">
+          <Redo2 size={18} />
         </ToolBtn>
       </div>
     </div>

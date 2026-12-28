@@ -14,7 +14,7 @@ interface NoteActionBarProps {
   onClose: () => void;
 }
 
-const btnClass = 'rounded-xl p-2 hover:bg-surface-hover transition-all duration-100 active:scale-95';
+const btnClass = 'grid h-11 w-9 sm:w-11 shrink-0 place-items-center rounded-full hover:bg-surface-hover transition-all duration-150 active:scale-110';
 
 export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
   const t = useT();
@@ -34,11 +34,11 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
   };
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex top-bar items-center gap-1.5 bg-surface border-x-0 border-t-0 border-b border-accent/25 px-2 shadow-lg slide-up-enter">
+    <div className="fixed top-0 left-0 right-0 z-50 flex top-bar items-center gap-0.5 bg-background border-b border-border px-2 fade-in">
       <button onClick={onClose} className={cn(btnClass, 'text-muted hover:text-foreground')} aria-label={t('Clear selection')}>
         <X size={20} />
       </button>
-      <span className="text-sm font-semibold text-accent min-w-[20px] text-center">{notes.length}</span>
+      <span className="mr-1.5 min-w-5 text-center text-base font-semibold tabular-nums">{notes.length}</span>
 
       <FolderSelect
         value={isMixedFolder ? '' : first.folder}
@@ -55,9 +55,8 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
           </button>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content className="z-[70] rounded-2xl p-3 shadow-xl fade-in menu-surface" sideOffset={8} collisionPadding={8}>
+          <Popover.Content className="z-[70] rounded-3xl p-2 shadow-xl fade-in menu-surface" sideOffset={8} collisionPadding={8}>
             <ColorGrid value={sharedColor} onChange={(color) => ids.forEach((id) => updateNote(id, { color }))} />
-            <Popover.Arrow className="fill-[var(--glass-border)]" />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
@@ -80,7 +79,7 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
       </button>
       <button
         onClick={closeAfter(() => trashNotes(ids))}
-        className={cn(btnClass, 'text-red-400 hover:text-red-300')}
+        className={cn(btnClass, 'text-danger')}
         aria-label={t('Delete')}
         title={t('Delete')}
       >

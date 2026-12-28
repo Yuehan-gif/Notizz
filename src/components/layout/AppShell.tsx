@@ -189,17 +189,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           style={{ transform: 'translateX(100%)' }}
           inert={panel !== 'settings'}
         >
-          <header className="flex top-bar shrink-0 items-center gap-3 px-4 border-b border-border">
+          <header className="flex top-bar shrink-0 items-center gap-1 px-2">
             <button
               onClick={closePanel}
-              className="rounded-xl p-1.5 hover:bg-surface-hover text-muted hover:text-foreground shrink-0 transition-transform active:scale-95 duration-100"
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-hover text-muted hover:text-foreground shrink-0 transition-transform active:scale-110 duration-150"
               aria-label={t('Close settings')}
             >
               <ArrowLeft size={20} />
             </button>
-            <h1 className="text-base font-semibold">{t('Settings')}</h1>
+            <h1 className="text-xl font-bold tracking-tight">{t('Settings')}</h1>
           </header>
-          <div className="flex-1 overflow-y-auto p-6 pb-[calc(1.5rem+var(--safe-bottom))]">
+          <div className="flex-1 overflow-y-auto px-4 pt-3 pb-[calc(1.5rem+var(--safe-bottom))]">
             {settingsMounted && <SettingsContent onClose={closePanel} panelMode />}
           </div>
         </div>

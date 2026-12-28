@@ -32,12 +32,16 @@ export default function ClientProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     const root = document.documentElement;
+    // Everything changes colour in the same frame, nothing lags behind with its own transition
+    root.classList.add('theme-switch');
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
+    const timer = setTimeout(() => root.classList.remove('theme-switch'), 60);
     if (Capacitor.isNativePlatform()) {
       // Clock and battery have to stand out against the app, not the system theme
       void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
     }
+    return () => clearTimeout(timer);
   }, [theme]);
 
   useEffect(() => {

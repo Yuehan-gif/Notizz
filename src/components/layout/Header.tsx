@@ -89,11 +89,11 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
     if (e.key === 'Escape') closeSearch();
   }, [closeSearch]);
 
-  const iconBtnClass = 'rounded-xl p-2 transition-all duration-150 hover:bg-[var(--srf-hover)] active:scale-95 shrink-0';
+  const iconBtnClass = 'grid h-11 w-11 place-items-center rounded-full transition-all duration-150 hover:bg-[var(--srf-hover)] active:scale-110 shrink-0';
 
   return (
     <>
-      <header className="flex top-bar shrink-0 items-center gap-2 px-4 bg-background border-b border-border">
+      <header className="flex top-bar shrink-0 items-center gap-1 px-2 md:px-4 bg-background">
         {/* Hamburger (mobile) */}
         <button
           onClick={onMenuClick}
@@ -114,7 +114,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('Search notes')}
-            className="w-full rounded-xl pl-9 pr-3 py-1.5 text-sm outline-none placeholder:text-muted/50 transition-colors"
+            className="w-full h-10 rounded-full pl-9 pr-3 text-sm outline-none placeholder:text-muted/50 transition-colors"
             style={{
               background: 'var(--srf)',
               border: '1px solid var(--brd)',
@@ -125,10 +125,10 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
         {/* Mobile: title and search share the space. The field waits at the right
             with only its magnifier in view and slides over the title as a whole,
             so the magnifier of the button becomes the one in the field. */}
-        <div className="relative h-9 min-w-0 flex-1 overflow-clip md:hidden">
+        <div className="relative h-11 min-w-0 flex-1 overflow-clip md:hidden">
           <h1
             className={cn(
-              'absolute inset-y-0 left-0 right-11 truncate text-base font-semibold leading-9 transition-opacity duration-150',
+              'absolute inset-y-0 left-0 right-11 truncate text-xl font-bold tracking-tight leading-[2.75rem] transition-opacity duration-150',
               searchExpanded && 'opacity-0',
             )}
           >
@@ -139,19 +139,19 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             className={cn(
               'absolute inset-0 text-muted transition-transform',
               searchEase,
-              !searchExpanded && 'translate-x-[calc(100%-2.25rem)] pointer-events-none',
+              !searchExpanded && 'translate-x-[calc(100%-2.75rem)] pointer-events-none',
             )}
           >
             <div
               className={cn(
-                'absolute inset-0 rounded-xl border border-border bg-surface transition-opacity',
+                'absolute inset-0 rounded-full border border-border bg-surface transition-opacity',
                 searchEase,
                 !searchExpanded && 'opacity-0',
               )}
             />
             <Search
               size={20}
-              className={cn('absolute left-2 top-2 transition-transform', searchEase, searchExpanded && 'scale-[0.8]')}
+              className={cn('absolute left-3 top-3 transition-transform', searchEase, searchExpanded && 'scale-[0.8]')}
             />
             <input
               ref={searchInputRef}
@@ -164,7 +164,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
               tabIndex={searchExpanded ? 0 : -1}
               aria-hidden={!searchExpanded}
               className={cn(
-                'absolute inset-0 w-full bg-transparent pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted/60',
+                'absolute inset-0 w-full bg-transparent pl-10 pr-11 text-base text-foreground outline-none placeholder:text-muted/60',
                 searchExpanded ? 'transition-opacity duration-150' : 'opacity-0',
               )}
             />
@@ -174,7 +174,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             onClick={closeSearch}
             tabIndex={searchExpanded ? 0 : -1}
             className={cn(
-              'absolute right-0 top-0 flex h-9 w-9 items-center justify-center text-muted',
+              'absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted',
               searchExpanded ? 'transition-opacity duration-150 delay-100' : 'opacity-0 pointer-events-none',
             )}
             aria-label={t('Close search')}
@@ -185,7 +185,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
           </button>
 
           {!searchExpanded && (
-            <button onClick={openSearch} className="absolute right-0 top-0 h-9 w-9 rounded-xl" aria-label={t('Search')} type="button" />
+            <button onClick={openSearch} className="absolute right-0 top-0 h-11 w-11 rounded-full" aria-label={t('Search')} type="button" />
           )}
         </div>
 

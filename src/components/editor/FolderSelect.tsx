@@ -14,7 +14,7 @@ interface FolderSelectProps {
   isMixed?: boolean;
 }
 
-const rowClass = cn(menuRowClass, 'px-2.5 py-2 text-xs font-medium');
+const rowClass = cn(menuRowClass, 'h-10 pl-3 pr-2.5 text-sm');
 
 export default function FolderSelect({ value, onChange, className, isMixed }: FolderSelectProps) {
   const t = useT();
@@ -62,19 +62,24 @@ export default function FolderSelect({ value, onChange, className, isMixed }: Fo
           addFolder(name);
           select(name);
         };
-        // The current folder is already on the button above
+        const isCurrent = (folder: string) => !isMixed && value === folder;
+        const row = (folder: string, name: string) => (
+          <button
+            key={folder}
+            type="button"
+            tabIndex={tabIndex}
+            onClick={() => select(folder)}
+            aria-current={isCurrent(folder) || undefined}
+            className={cn(rowClass, isCurrent(folder) && 'font-medium !text-accent')}
+          >
+            <span className="truncate">{name}</span>
+            {isCurrent(folder) && <Check size={14} strokeWidth={2.5} className="shrink-0" />}
+          </button>
+        );
         return (
           <>
-            {(isMixed || value !== '') && (
-              <button type="button" tabIndex={tabIndex} onClick={() => select('')} className={rowClass}>
-                <span className="truncate">{t('No folder')}</span>
-              </button>
-            )}
-            {folders.filter((f) => isMixed || f !== value).map((f) => (
-              <button key={f} type="button" tabIndex={tabIndex} onClick={() => select(f)} className={rowClass}>
-                <span className="truncate">{f}</span>
-              </button>
-            ))}
+            {row('', t('No folder'))}
+            {folders.map((f) => row(f, f))}
 
             {isCreating ? (
               <div className="flex items-center gap-1.5 border-t border-border p-1.5">
@@ -108,7 +113,7 @@ export default function FolderSelect({ value, onChange, className, isMixed }: Fo
                 type="button"
                 tabIndex={tabIndex}
                 onClick={() => setIsCreating(true)}
-                className="flex w-full items-center gap-1.5 border-t border-border px-2.5 py-2 text-xs font-semibold text-accent hover:bg-accent/10 transition-colors cursor-pointer"
+                className="flex h-10 w-full items-center gap-1.5 border-t border-border px-3 text-sm text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
               >
                 <Plus size={14} className="shrink-0" />
                 <span className="truncate">{t('New folder')}</span>

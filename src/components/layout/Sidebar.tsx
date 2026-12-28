@@ -88,20 +88,20 @@ function SortableFolderItem({
       style={{ ...style, touchAction: 'none' }}
       {...attributes}
       {...listeners}
-      className="group flex items-center gap-0.5 rounded-xl py-0.5 px-0.5"
+      className="group flex items-center rounded-full"
     >
       {/* Main Folder Button */}
       <button
         onClick={onClick}
         className={cn(
-          'flex flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-all select-none min-w-0',
+          'flex h-11 flex-1 items-center gap-3 rounded-full px-3.5 text-[15px] font-medium transition-all select-none min-w-0',
           isActive
-            ? 'bg-accent/15 text-accent border border-accent/20 font-semibold'
-            : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+            ? 'bg-accent/15 text-accent'
+            : 'text-foreground hover:bg-surface-hover',
         )}
       >
-        <FolderOpen size={16} className="shrink-0 text-accent" />
-        <span className="truncate flex-1 text-left max-w-[120px] text-xs font-semibold" title={folder}>
+        <FolderOpen size={18} className="shrink-0" />
+        <span className="truncate flex-1 text-left" title={folder}>
           {useAbbreviations && folder.includes(' ') && folder.length > 16
             ? abbreviateText(folder)
             : folder}
@@ -116,16 +116,16 @@ function SortableFolderItem({
             onClick={(e) => {
               e.stopPropagation();
             }}
-            className="rounded-lg p-1.5 text-muted opacity-60 group-hover:opacity-100 hover:bg-surface-hover hover:text-foreground transition-all shrink-0 active:scale-95"
+            className="grid h-11 w-9 shrink-0 place-items-center text-muted transition-all hover:text-foreground active:scale-125"
             aria-label={t('Folder options')}
             title={t('Options')}
           >
-            <MoreVertical size={15} />
+            <MoreVertical size={18} />
           </button>
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            className="z-[70] min-w-[140px] rounded-xl p-1 shadow-xl menu-surface border border-border/30"
+            className="z-[70] min-w-[180px] rounded-3xl p-1.5 shadow-xl menu-surface fade-in"
             sideOffset={4}
             align="end"
           >
@@ -134,18 +134,18 @@ function SortableFolderItem({
                 setMenuOpen(false);
                 onRename();
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium"
+              className="flex w-full items-center h-10 gap-3 rounded-full px-3 text-[15px] text-foreground hover:bg-surface-hover transition-colors"
             >
-              <Pencil size={14} className="text-muted" /> {t('Rename')}
+              <Pencil size={17} className="text-muted" /> {t('Rename')}
             </button>
             <button
               onClick={() => {
                 setMenuOpen(false);
                 onTogglePin();
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium"
+              className="flex w-full items-center h-10 gap-3 rounded-full px-3 text-[15px] text-foreground hover:bg-surface-hover transition-colors"
             >
-              <Pin size={14} className={isPinned ? 'text-accent fill-accent' : 'text-muted'} />
+              <Pin size={17} className={isPinned ? 'text-accent fill-accent' : 'text-muted'} />
               {isPinned ? t('Unpin') : t('Pin to top')}
             </button>
             <button
@@ -154,9 +154,9 @@ function SortableFolderItem({
                 onMoveUp();
               }}
               disabled={isFirst}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium disabled:opacity-40"
+              className="flex w-full items-center h-10 gap-3 rounded-full px-3 text-[15px] text-foreground hover:bg-surface-hover transition-colors disabled:opacity-40"
             >
-              <ArrowUp size={14} className="text-muted" /> {t('Move up')}
+              <ArrowUp size={17} className="text-muted" /> {t('Move up')}
             </button>
             <button
               onClick={() => {
@@ -164,18 +164,18 @@ function SortableFolderItem({
                 onMoveDown();
               }}
               disabled={isLast}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium disabled:opacity-40"
+              className="flex w-full items-center h-10 gap-3 rounded-full px-3 text-[15px] text-foreground hover:bg-surface-hover transition-colors disabled:opacity-40"
             >
-              <ArrowDown size={14} className="text-muted" /> {t('Move down')}
+              <ArrowDown size={17} className="text-muted" /> {t('Move down')}
             </button>
             <button
               onClick={() => {
                 setMenuOpen(false);
                 onDelete();
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-red-400 hover:bg-red-500/10 transition-colors font-medium"
+              className="flex w-full items-center h-10 gap-3 rounded-full px-3 text-[15px] text-danger hover:bg-danger/10 transition-colors"
             >
-              <Trash2 size={14} /> {t('Delete')}
+              <Trash2 size={17} /> {t('Delete')}
             </button>
           </Popover.Content>
         </Popover.Portal>
@@ -320,10 +320,10 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
         style={{ transform: 'translateX(-100%)' }}
       >
         {/* Header — arrow-left on the left, Notizz on the right */}
-        <div className="flex top-bar shrink-0 items-center justify-between px-4 border-b border-border">
+        <div className="flex top-bar shrink-0 items-center justify-between pl-2 pr-4 md:pl-5">
           <button
             onClick={onClose}
-            className="rounded-xl p-1.5 hover:bg-surface-hover text-muted hover:text-foreground md:hidden transition-transform active:scale-95 duration-100"
+            className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-hover text-muted hover:text-foreground md:hidden transition-transform active:scale-110 duration-150"
             aria-label={t('Close menu')}
           >
             <ArrowLeft size={20} />
@@ -342,10 +342,10 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                 key={item.id}
                 onClick={() => handleNav(item.id)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all active:scale-[0.98]',
+                  'flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium transition-all active:scale-[0.98]',
                   activeView === item.id
-                    ? 'bg-accent/15 text-accent border border-accent/20 font-semibold'
-                    : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+                    ? 'bg-accent/15 text-accent'
+                    : 'text-foreground hover:bg-surface-hover',
                 )}
               >
                 <Icon size={18} />
@@ -357,23 +357,23 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
 
           {/* Folders section */}
           <div className="pt-4">
-            <div className="flex items-center justify-between px-3 pb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            <div className="flex h-9 items-center justify-between pl-3.5">
+              <span className="text-[13px] font-medium text-muted">
                 {t('Folders')}
               </span>
               <Dialog.Root open={folderDialogOpen} onOpenChange={setFolderDialogOpen}>
                 <Dialog.Trigger asChild>
                   <button
-                    className="rounded-xl p-1 text-muted hover:bg-surface-hover hover:text-foreground transition-transform active:scale-90"
+                    className="grid h-9 w-9 place-items-center text-muted hover:text-foreground transition-transform active:scale-125"
                     aria-label={t('Create folder')}
                   >
-                    <Plus size={16} />
+                    <Plus size={18} />
                   </button>
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
-                  <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6 shadow-2xl menu-surface">
-                    <Dialog.Title className="text-base font-semibold mb-4">
+                  <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] p-5 shadow-2xl menu-surface dialog-scale-in">
+                    <Dialog.Title className="text-xl font-bold tracking-tight mb-4">
                       {t('New folder')}
                     </Dialog.Title>
                     <Dialog.Description className="sr-only">{t('Create a folder for your notes')}</Dialog.Description>
@@ -384,17 +384,17 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                       onChange={(e) => setNewFolderName(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleAddFolder()}
                       placeholder={t('Name (up to 25 characters)')}
-                      className="w-full rounded-xl border border-border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)]"
+                      className="h-12 w-full rounded-full bg-foreground/[0.06] px-4 text-base outline-none placeholder:text-muted"
                     />
-                    <div className="mt-4 flex justify-end gap-2">
+                    <div className="mt-4 grid grid-cols-2 gap-2">
                       <Dialog.Close asChild>
-                        <button className="rounded-xl px-4 py-2 text-sm text-muted hover:text-foreground">
+                        <button className="h-12 rounded-full bg-foreground/[0.06] px-4 text-[15px] font-medium">
                           {t('Cancel')}
                         </button>
                       </Dialog.Close>
                       <button
                         onClick={handleAddFolder}
-                        className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 active:scale-95 transition-transform duration-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
+                        className="h-12 rounded-full bg-accent px-4 text-[15px] font-medium text-accent-fg hover:opacity-90 active:scale-95 transition-transform duration-100"
                       >
                         {t('Create')}
                       </button>
@@ -405,7 +405,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
             </div>
 
             {sortedFolders.length === 0 && (
-              <p className="px-3 text-xs text-muted/60">{t('No folders yet')}</p>
+              <p className="px-3.5 text-sm text-muted">{t('No folders yet')}</p>
             )}
 
             {/* Drag and Drop Folder List */}
@@ -450,15 +450,15 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
 
           {/* Tags section */}
           {enableHashtags && (
-            <div className="pt-4 border-t border-border mt-4">
-              <div className="flex items-center justify-between px-3 pb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            <div className="pt-4">
+              <div className="flex h-9 items-center justify-between pl-3.5">
+                <span className="text-[13px] font-medium text-muted">
                   {t('Tags')}
                 </span>
               </div>
 
               {allTags.length === 0 && (
-                <p className="px-3 text-xs text-muted/60">{t('No tags found')}</p>
+                <p className="px-3.5 text-sm text-muted">{t('No tags found')}</p>
               )}
 
               <div className="space-y-1">
@@ -469,13 +469,13 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                       key={tag}
                       onClick={() => handleNav(`tag:${tag}`)}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all select-none active:scale-[0.98]',
+                        'flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium transition-all select-none active:scale-[0.98]',
                         isActive
-                          ? 'bg-accent/15 text-accent border border-accent/20'
-                          : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+                          ? 'bg-accent/15 text-accent'
+                          : 'text-foreground hover:bg-surface-hover',
                       )}
                     >
-                      <Hash size={18} className={isActive ? 'text-accent' : 'text-muted'} />
+                      <Hash size={18} className="shrink-0" />
                       <span className="truncate flex-1 text-left" title={tag}>
                         {tag}
                       </span>
@@ -492,8 +492,8 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
       <Dialog.Root open={isRenaming} onOpenChange={(open) => { if (!open) { setIsRenaming(false); setManagedFolder(null); } }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6 shadow-2xl menu-surface">
-            <Dialog.Title className="text-base font-semibold mb-4">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] p-5 shadow-2xl menu-surface dialog-scale-in">
+            <Dialog.Title className="text-xl font-bold tracking-tight mb-4">
               {t('Rename folder')}
             </Dialog.Title>
             <Dialog.Description className="sr-only">{t('Rename the selected folder')}</Dialog.Description>
@@ -504,19 +504,19 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
               onChange={(e) => setRenameValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleRenameSubmit()}
               placeholder={t('New name (up to 25 characters)')}
-              className="w-full rounded-xl border border-border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)]"
+              className="h-12 w-full rounded-full bg-foreground/[0.06] px-4 text-base outline-none placeholder:text-muted"
             />
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 onClick={() => { setIsRenaming(false); setManagedFolder(null); }}
-                className="rounded-xl px-4 py-2 text-sm text-muted hover:text-foreground"
+                className="h-12 rounded-full bg-foreground/[0.06] px-4 text-[15px] font-medium"
               >
                 {t('Cancel')}
               </button>
               <button
                 onClick={handleRenameSubmit}
                 disabled={!renameValue.trim()}
-                className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50 active:scale-95 transition-transform duration-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
+                className="h-12 rounded-full bg-accent px-4 text-[15px] font-medium text-accent-fg hover:opacity-90 disabled:opacity-50 active:scale-95 transition-transform duration-100"
               >
                 {t('Rename')}
               </button>

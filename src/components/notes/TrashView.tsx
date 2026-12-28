@@ -49,7 +49,7 @@ export default function TrashView() {
         {shown.map((note) => {
           const daysLeft = Math.max(1, Math.ceil((note.deletedAt - now) / DAY_MS) + TRASH_DAYS);
           return (
-            <div key={note.id} className={`note-${note.color || 'default'} card-3d flex min-w-0 flex-col rounded-2xl p-4`}>
+            <div key={note.id} className={`note-${note.color || 'default'} card-3d flex min-w-0 flex-col rounded-[1.25rem] p-4`}>
               <NoteCardContent note={note} />
               <div className="mt-3 flex items-center gap-1 border-t border-border pt-2">
                 <span className="flex-1 text-[10px] text-muted">

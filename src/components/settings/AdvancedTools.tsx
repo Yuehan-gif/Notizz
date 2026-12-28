@@ -30,7 +30,7 @@ function SyncControl() {
       <h4 className="text-xs font-semibold text-muted uppercase tracking-wider">{t('Sync control')}</h4>
 
       {/* Pause / Resume toggle */}
-      <div className="flex items-center justify-between">
+      <div className="relative flex min-h-11 items-center justify-between">
         <div className="flex items-center gap-2.5">
           {syncPaused ? <PauseCircle size={16} className="text-amber-400" /> : <PlayCircle size={16} className="text-emerald-400" />}
           <span className="text-sm font-medium">{t('Pause sync')}</span>

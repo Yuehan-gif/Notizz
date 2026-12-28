@@ -21,19 +21,19 @@ export default function ConfirmDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-[80] bg-black/40 backdrop-blur-sm" />
-        <Dialog.Content className="dialog-scale-in fixed left-1/2 top-1/2 z-[80] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6 shadow-2xl menu-surface">
-          <Dialog.Title className="text-base font-semibold mb-2">{title}</Dialog.Title>
-          <Dialog.Description className="text-sm text-muted mb-5">{description}</Dialog.Description>
-          <div className="flex justify-end gap-2">
+        <Dialog.Content className="dialog-scale-in fixed left-1/2 top-1/2 z-[80] w-[90vw] max-w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-[2.375rem] p-3.5 shadow-2xl menu-surface">
+          <Dialog.Title className="px-2.5 pt-2.5 text-xl font-bold tracking-tight mb-1.5">{title}</Dialog.Title>
+          <Dialog.Description className="px-2.5 text-[15px] leading-snug text-muted mb-6">{description}</Dialog.Description>
+          <div className="flex flex-col-reverse gap-2.5">
             <button
               onClick={() => onOpenChange(false)}
-              className="rounded-xl px-4 py-2 text-sm font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              className="h-12 rounded-full bg-foreground/[0.06] px-4 text-base font-medium hover:bg-foreground/10 transition-colors"
             >
               {t('Cancel')}
             </button>
             <button
               onClick={onConfirm}
-              className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 active:scale-95 transition-all shadow-md"
+              className="h-12 rounded-full bg-[#c62f2f] px-4 text-base font-medium text-white hover:bg-[#b32828] active:scale-[1.02] transition-all"
             >
               {confirmLabel}
             </button>

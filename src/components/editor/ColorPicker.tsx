@@ -19,24 +19,23 @@ export default function ColorPicker({ value, onChange, className }: ColorPickerP
       <Popover.Trigger asChild>
         <button
           className={cn(
-            'rounded-xl p-2 text-muted transition-all duration-100 active:scale-95 hover:bg-surface-hover hover:text-foreground',
+            'grid h-11 w-9 sm:w-11 place-items-center rounded-full text-foreground/70 transition-all duration-150 active:scale-110 hover:bg-foreground/5 hover:text-foreground',
             className,
           )}
           aria-label={t('Choose color')}
           title={t('Color')}
         >
-          <Palette size={17} />
+          <Palette size={19} />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="z-[70] rounded-2xl shadow-xl fade-in menu-surface p-3"
+          className="z-[70] rounded-3xl shadow-xl fade-in menu-surface p-2"
           sideOffset={8}
           collisionPadding={8}
           align="center"
         >
           <ColorGrid value={value} onChange={onChange} />
-          <Popover.Arrow className="fill-[var(--glass-border)]" />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -94,22 +94,22 @@ export default function ToastContainer() {
         isExiting ? 'toast-exit' : 'toast-enter',
       )}
     >
-      <div className="flex items-center gap-3 rounded-2xl px-4 py-3 shadow-xl menu-surface">
+      <div className="flex items-center gap-1 rounded-[1.75rem] py-1.5 pl-5 pr-1.5 shadow-xl menu-surface">
         <p className="flex-1 text-sm text-foreground font-medium">{toast.message}</p>
         {toast.action && (
           <button
             onClick={handleAction}
-            className="shrink-0 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition-all duration-100 hover:opacity-90 active:scale-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),_0_2px_4px_rgba(0,0,0,0.15)]"
+            className="h-11 shrink-0 rounded-full px-3 text-[15px] font-semibold text-accent transition-all duration-150 hover:bg-accent/10 active:scale-105"
           >
             {toast.action.label}
           </button>
         )}
         <button
           onClick={handleDismiss}
-          className="shrink-0 rounded-xl p-1 text-muted hover:bg-surface-hover hover:text-foreground transition-all duration-100 active:scale-90"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-foreground transition-all duration-150 active:scale-125"
           aria-label={t('Close')}
         >
-          <X size={14} />
+          <X size={18} />
         </button>
       </div>
     </div>

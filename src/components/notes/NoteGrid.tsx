@@ -348,10 +348,8 @@ export default function NoteGrid() {
   const cells = [
     ...shownPinned.map(renderCard),
     hasDivider && (
-      <div key="divider" data-grid-divider className="col-span-full flex items-center gap-3">
-        <div className="flex-1 h-px bg-border" />
-        <span className="text-[10px] font-semibold text-muted uppercase tracking-wider">{t('Others')}</span>
-        <div className="flex-1 h-px bg-border" />
+      <div key="divider" data-grid-divider className="col-span-full px-1 pt-3 text-[13px] font-medium text-muted">
+        {t('Others')}
       </div>
     ),
     ...shownOthers.map((note, i) => renderCard(note, shownPinned.length + i)),
@@ -381,7 +379,7 @@ export default function NoteGrid() {
       >
         {filtered.length === 0 && !hasConflicts && (
           <div className="flex flex-col items-center justify-center py-20 text-muted">
-            <p className="text-sm">{emptyText}</p>
+            <p className="text-[15px]">{emptyText}</p>
           </div>
         )}
 
@@ -428,8 +426,7 @@ export default function NoteGrid() {
                 ref={overlayRef}
                 className={cn(
                   `note-${activeNote.color || 'default'}`,
-                  'card-lift flex flex-col overflow-hidden rounded-2xl p-4 ring-1 ring-accent/30',
-                  activeNote.isPinned ? 'card-pinned-3d' : 'card-3d',
+                  'card-lift card-3d flex flex-col overflow-hidden rounded-[1.25rem] p-4',
                 )}
                 style={dragHeight ? { minHeight: dragHeight } : undefined}
               >
@@ -442,7 +439,7 @@ export default function NoteGrid() {
 
       {filtered.length === 0 && hasConflicts && (
         <div className="flex flex-col items-center justify-center py-12 text-muted pointer-events-none">
-          <p className="text-sm">{emptyText}</p>
+          <p className="text-[15px]">{emptyText}</p>
         </div>
       )}
 

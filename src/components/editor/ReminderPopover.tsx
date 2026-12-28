@@ -63,18 +63,18 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
       <Popover.Trigger asChild>
         <button
           className={cn(
-            'rounded-xl p-2 transition-all duration-100 active:scale-95 flex items-center gap-1.5',
+            'flex h-11 min-w-9 sm:min-w-11 items-center justify-center gap-1.5 rounded-full transition-all duration-150 active:scale-110',
             hasReminder
-              ? 'bg-accent/15 text-accent border border-accent/20'
-              : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
+              ? 'tool-active text-accent sm:px-3'
+              : 'text-foreground/70 hover:bg-foreground/5 hover:text-foreground',
             className,
           )}
           aria-label={t('Reminder')}
           title={hasReminder ? t('Reminder on {date}', { date: formatDateTime(reminder) }) : t('Reminder')}
         >
-          <Bell size={16} className={hasReminder ? 'fill-accent' : ''} />
+          <Bell size={19} className={hasReminder ? 'fill-accent' : ''} />
           {hasReminder && (
-            <span className="text-[10px] font-semibold hidden sm:inline">
+            <span className="hidden pr-1 text-xs font-semibold sm:inline">
               {formatDateTime(reminder)}
             </span>
           )}
@@ -82,7 +82,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="z-[70] rounded-2xl p-4 shadow-xl fade-in menu-surface w-72 flex flex-col gap-3 outline-none"
+          className="z-[70] rounded-3xl p-4 shadow-xl fade-in menu-surface w-72 flex flex-col gap-3 outline-none"
           sideOffset={8}
           collisionPadding={8}
           align="start"
@@ -106,7 +106,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="reminder-datetime" className="text-[10px] uppercase font-bold text-muted">
+            <label htmlFor="reminder-datetime" className="text-[13px] text-muted">
               {t('Date and time')}
             </label>
             <input
@@ -125,7 +125,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
               )}
             />
             {isPast && (
-              <span className="text-[10px] text-red-400 font-semibold mt-0.5">
+              <span className="text-xs text-danger font-medium mt-0.5">
                 {t('This time is in the past')}
               </span>
             )}
@@ -134,7 +134,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
           <div className="flex gap-2 justify-end mt-2 pt-2 border-t border-border/10">
             <button
               onClick={() => setOpen(false)}
-              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-muted hover:text-foreground flex items-center gap-1 transition-colors"
+              className="h-10 rounded-full px-4 text-sm font-medium text-muted hover:text-foreground flex items-center gap-1 transition-colors"
             >
               <X size={14} />
               {t('Cancel')}
@@ -142,13 +142,12 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
             <button
               onClick={handleSave}
               disabled={!dateVal || isPast}
-              className="rounded-xl bg-accent text-accent-fg px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 flex items-center gap-1 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+              className="h-10 rounded-full bg-accent text-accent-fg px-4 text-sm font-medium hover:opacity-90 disabled:opacity-50 flex items-center gap-1 transition-all"
             >
               <Check size={14} />
               {t('Save')}
             </button>
           </div>
-          <Popover.Arrow className="fill-[var(--glass-border)]" />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
