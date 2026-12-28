@@ -118,6 +118,20 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
     el.classList.toggle(HIDE_CHECKED_CLASS, !showCheckedItems);
   }, [editor, showCheckedItems]);
 
+  // The tools are only there while writing. Reading and ticking off need the space.
+  const [isWriting, setIsWriting] = useState(false);
+  useEffect(() => {
+    if (!editor) return;
+    const show = () => setIsWriting(true);
+    const hide = () => setIsWriting(false);
+    editor.on('focus', show);
+    editor.on('blur', hide);
+    return () => {
+      editor.off('focus', show);
+      editor.off('blur', hide);
+    };
+  }, [editor]);
+
   useChecklistSort(editor, checkboxSortMode === 'move');
 
   // Auto-focus title for new notes
@@ -361,6 +375,10 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
                 onToggleArchive={handleToggleArchive}
                 onDelete={handleDelete}
                 onFolderChange={handleFolderChange}
+                hasCheckedItems={hasCheckedItems}
+                showCheckedItems={note.showCheckedItems}
+                onToggleShowChecked={handleToggleShowChecked}
+                onUncheckAll={handleUncheckAll}
                 onClose={handleClose}
               />
             </div>
@@ -416,7 +434,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
                   placeholder={t('Title')}
                   rows={1}
                   className={cn(
-                    'mt-3 w-full resize-none bg-transparent text-2xl font-bold tracking-tight',
+                    'mt-1 w-full resize-none bg-transparent text-2xl font-bold tracking-tight',
                     'placeholder:text-muted/60 outline-none',
                     'leading-snug px-0',
                   )}
@@ -434,13 +452,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
               isClosing && 'note-topbar-hidden',
             )}>
               <SaveIndicator isDirty={isDirty} />
-              <EditorBottomBar
-                editor={editor}
-                showCheckedItems={note.showCheckedItems}
-                hasCheckedItems={hasCheckedItems}
-                onToggleShowChecked={handleToggleShowChecked}
-                onUncheckAll={handleUncheckAll}
-              />
+              <EditorBottomBar editor={editor} isVisible={isWriting} />
             </div>
           </div>
         </Dialog.Content>

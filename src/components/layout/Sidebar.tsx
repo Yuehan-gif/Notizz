@@ -125,7 +125,7 @@ function SortableFolderItem({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            className="z-[70] min-w-[180px] rounded-3xl p-1.5 shadow-xl menu-surface fade-in"
+            className="z-[70] min-w-[180px] soft-menu p-1.5 shadow-xl menu-surface fade-in"
             sideOffset={4}
             align="end"
           >
@@ -372,7 +372,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                 </Dialog.Trigger>
                 <Dialog.Portal>
                   <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
-                  <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] p-5 shadow-2xl menu-surface dialog-scale-in">
+                  <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 soft-group p-5 shadow-2xl menu-surface dialog-scale-in">
                     <Dialog.Title className="text-xl font-bold tracking-tight mb-4">
                       {t('New folder')}
                     </Dialog.Title>
@@ -492,7 +492,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
       <Dialog.Root open={isRenaming} onOpenChange={(open) => { if (!open) { setIsRenaming(false); setManagedFolder(null); } }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] p-5 shadow-2xl menu-surface dialog-scale-in">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 soft-group p-5 shadow-2xl menu-surface dialog-scale-in">
             <Dialog.Title className="text-xl font-bold tracking-tight mb-4">
               {t('Rename folder')}
             </Dialog.Title>

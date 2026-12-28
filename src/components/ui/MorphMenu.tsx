@@ -10,8 +10,9 @@ const EASE = 'duration-[220ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]';
 const MARGIN = 8;
 
 const SIZES = {
-  sm: { row: 'gap-1.5 h-9 pl-3 pr-2.5 text-sm font-medium', icon: 16, chevron: 14 },
-  md: { row: 'gap-2 h-10 pl-4 pr-3 text-[15px] font-medium', icon: 16, chevron: 16 },
+  sm: { row: 'gap-1.5 h-9 pl-3 pr-2.5 text-sm font-medium', icon: 16, chevron: 14, list: 'max-h-[13.75rem]' },
+  md: { row: 'gap-2 h-10 pl-4 pr-3 text-[15px] font-medium', icon: 16, chevron: 16, list: 'max-h-[13.75rem]' },
+  lg: { row: 'gap-2 h-11 pl-4 pr-3.5 text-lg font-bold tracking-tight', icon: 18, chevron: 18, list: 'max-h-[17.875rem]' },
 };
 
 export const menuRowClass =
@@ -24,6 +25,8 @@ interface MorphMenuProps {
   /** All texts in the menu. The open menu is as wide as the longest one. */
   texts: string[];
   size?: keyof typeof SIZES;
+  /** Closed it is only text and arrow, the surface appears with the list */
+  plain?: boolean;
   /** Edge that stays in place when the menu gets wider */
   align?: 'left' | 'right';
   minOpenWidth?: number;
@@ -41,7 +44,7 @@ interface MorphMenuProps {
  * wide as the longest entry, and it glides between the two.
  */
 export default function MorphMenu({
-  label, icon: Icon, texts, size = 'md', align = 'right', minOpenWidth = 0,
+  label, icon: Icon, texts, size = 'md', plain = false, align = 'right', minOpenWidth = 0,
   className, labelClassName, ariaLabel, title, onClosed, children,
 }: MorphMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -136,8 +139,9 @@ export default function MorphMenu({
 
       <div
         className={cn(
-          'absolute top-0 overflow-hidden rounded-[1.25rem] border border-[var(--menu-border)] bg-[var(--menu-bg)]',
-          'transition-[width,box-shadow]', EASE,
+          'absolute top-0 overflow-hidden rounded-[1.375rem] border',
+          'transition-[width,box-shadow,background-color,border-color]', EASE,
+          plain && !isOpen ? 'border-transparent bg-transparent' : 'border-[var(--menu-border)] bg-[var(--menu-bg)]',
           align === 'right' ? 'right-0' : 'left-0',
           isOpen ? 'shadow-xl' : 'shadow-none',
         )}
@@ -162,7 +166,7 @@ export default function MorphMenu({
           aria-hidden={!isOpen}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="max-h-[13.75rem] overflow-y-auto overscroll-contain">{children({ isOpen, close })}</div>
+            <div className={cn('overflow-y-auto overscroll-contain', styles.list)}>{children({ isOpen, close })}</div>
           </div>
         </div>
       </div>

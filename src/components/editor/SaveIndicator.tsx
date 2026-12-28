@@ -24,8 +24,8 @@ export default function SaveIndicator({ isDirty }: { /** There are edits the sto
 
   if (status !== 'failed' && !isLate) return null;
   return (
-    <div role="status" className="flex h-6 items-center justify-center gap-1 bg-surface text-[10px] text-muted">
-      <TriangleAlert size={11} className={status === 'failed' ? 'text-red-400' : 'text-amber-400'} />
+    <div role="status" className="fade-in flex h-8 items-center justify-center gap-1.5 bg-[var(--editor-bg)] text-[13px] text-foreground">
+      <TriangleAlert size={15} className={status === 'failed' ? 'text-red-400' : 'text-amber-400'} />
       {status === 'failed' ? t('Not saved') : t('Not saved yet …')}
     </div>
   );

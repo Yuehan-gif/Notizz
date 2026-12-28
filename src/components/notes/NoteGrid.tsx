@@ -10,6 +10,7 @@ import { useStore, type Note } from '@/store/useStore';
 import { cn, noteSearchText, noteTags, vibrate } from '@/lib/utils';
 import { moveInOrder, type CardPlace, type GridOrder } from '@/lib/gridOrder';
 import { useGridReflow, type Drop } from '@/lib/gridMotion';
+import { useMasonry } from '@/lib/masonry';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useLatest } from '@/hooks/useLatest';
 import NoteCard from './NoteCard';
@@ -326,6 +327,7 @@ export default function NoteGrid() {
   );
 
   const orderKey = `${shownPinned.map((n) => n.id).join()}|${shownOthers.map((n) => n.id).join()}`;
+  useMasonry(gridRef);
   useGridReflow(gridRef, orderKey, `${scope}\n${visibleCount}`, dropRef);
 
   const renderCard = (note: Note, index: number) => (
@@ -348,7 +350,7 @@ export default function NoteGrid() {
   const cells = [
     ...shownPinned.map(renderCard),
     hasDivider && (
-      <div key="divider" data-grid-divider className="col-span-full px-1 pt-3 text-[13px] font-medium text-muted">
+      <div key="divider" data-grid-divider className="px-1 pb-0.5 pt-3 text-[13px] font-medium text-muted">
         {t('Others')}
       </div>
     ),
@@ -374,7 +376,7 @@ export default function NoteGrid() {
       <div
         ref={scrollRef}
         data-nav-swipe={selectedNoteIds.length === 0 && !activeDragId ? '' : undefined}
-        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-[calc(5rem+var(--safe-bottom))] md:px-6 touch-pan-y"
+        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-2 pb-[calc(6rem+var(--safe-bottom))] md:px-6 touch-pan-y"
         onClick={handleBackgroundClick}
       >
         {filtered.length === 0 && !hasConflicts && (
@@ -415,7 +417,7 @@ export default function NoteGrid() {
           onDragCancel={({ active }) => finishDrag(active.id as string)}
         >
           <div ref={gridRef} className="relative" onPointerDownCapture={() => { suppressClickRef.current = null; }}>
-            <div className="note-grid">{cells}</div>
+            <div className="note-grid is-masonry">{cells}</div>
 
           {hasMore && <div ref={observeSentinel} className="h-px" />}
           </div>
@@ -426,7 +428,7 @@ export default function NoteGrid() {
                 ref={overlayRef}
                 className={cn(
                   `note-${activeNote.color || 'default'}`,
-                  'card-lift card-3d flex flex-col overflow-hidden rounded-[1.25rem] p-4',
+                  'card-lift card-3d flex flex-col overflow-hidden soft-card p-4',
                 )}
                 style={dragHeight ? { minHeight: dragHeight } : undefined}
               >

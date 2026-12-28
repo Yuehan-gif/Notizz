@@ -21,7 +21,7 @@ export default function ConfirmDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-[80] bg-black/40 backdrop-blur-sm" />
-        <Dialog.Content className="dialog-scale-in fixed left-1/2 top-1/2 z-[80] w-[90vw] max-w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-[2.375rem] p-3.5 shadow-2xl menu-surface">
+        <Dialog.Content className="dialog-scale-in fixed left-1/2 top-1/2 z-[80] w-[90vw] max-w-[340px] -translate-x-1/2 -translate-y-1/2 soft-dialog p-3.5 shadow-2xl menu-surface">
           <Dialog.Title className="px-2.5 pt-2.5 text-xl font-bold tracking-tight mb-1.5">{title}</Dialog.Title>
           <Dialog.Description className="px-2.5 text-[15px] leading-snug text-muted mb-6">{description}</Dialog.Description>
           <div className="flex flex-col-reverse gap-2.5">

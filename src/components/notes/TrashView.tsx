@@ -25,17 +25,17 @@ export default function TrashView() {
     .sort((a, b) => b.deletedAt - a.deletedAt);
 
   return (
-    <div data-nav-swipe className="h-full overflow-y-auto px-4 pt-4 pb-[calc(5rem+var(--safe-bottom))] md:px-6 touch-pan-y">
+    <div data-nav-swipe className="h-full overflow-y-auto px-4 pt-2 pb-[calc(6rem+var(--safe-bottom))] md:px-6 touch-pan-y">
       {trash.length === 0 ? (
         <p className="py-20 text-center text-sm text-muted">{t('The trash is empty.')}</p>
       ) : (
         <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-xs text-muted">
+          <p className="text-[13px] text-muted">
             {t('Notes are deleted for good after {days} days.', { days: TRASH_DAYS })}
           </p>
           <button
             onClick={() => setPendingIds(trash.map((n) => n.id))}
-            className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/10 active:scale-95 transition-transform"
+            className="shrink-0 h-11 rounded-full px-3 text-[15px] font-medium text-danger hover:bg-danger/10 active:scale-105 transition-transform"
           >
             {t('Empty')}
           </button>
@@ -49,27 +49,27 @@ export default function TrashView() {
         {shown.map((note) => {
           const daysLeft = Math.max(1, Math.ceil((note.deletedAt - now) / DAY_MS) + TRASH_DAYS);
           return (
-            <div key={note.id} className={`note-${note.color || 'default'} card-3d flex min-w-0 flex-col rounded-[1.25rem] p-4`}>
+            <div key={note.id} className={`note-${note.color || 'default'} card-3d flex min-w-0 flex-col soft-card p-4`}>
               <NoteCardContent note={note} />
-              <div className="mt-3 flex items-center gap-1 border-t border-border pt-2">
-                <span className="flex-1 text-[10px] text-muted">
+              <div className="-mb-2.5 -mr-2.5 mt-2 flex items-center">
+                <span className="flex-1 text-xs text-muted">
                   {daysLeft === 1 ? t('1 day left') : t('{n} days left', { n: daysLeft })}
                 </span>
                 <button
                   onClick={() => restoreFromTrash([note.id])}
-                  className="rounded-lg p-2 text-accent hover:bg-accent/10 active:scale-95 transition-transform"
+                  className="grid h-11 w-10 place-items-center rounded-full text-accent hover:bg-accent/10 active:scale-125 transition-transform"
                   aria-label={t('Restore')}
                   title={t('Restore')}
                 >
-                  <RotateCcw size={16} />
+                  <RotateCcw size={18} />
                 </button>
                 <button
                   onClick={() => setPendingIds([note.id])}
-                  className="rounded-lg p-2 text-red-400 hover:bg-red-500/10 active:scale-95 transition-transform"
+                  className="grid h-11 w-10 place-items-center rounded-full text-danger hover:bg-danger/10 active:scale-125 transition-transform"
                   aria-label={t('Delete for good')}
                   title={t('Delete for good')}
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={18} />
                 </button>
               </div>
             </div>

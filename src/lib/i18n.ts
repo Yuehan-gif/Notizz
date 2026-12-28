@@ -11,6 +11,7 @@ const de = {
   'Search notes': 'Notizen durchsuchen',
   'Search': 'Suchen',
   'Close search': 'Suche schließen',
+  'Choose what to show': 'Ansicht wählen',
   'Settings': 'Einstellungen',
   'App settings': 'Einstellungen der App',
   'Close settings': 'Einstellungen schließen',

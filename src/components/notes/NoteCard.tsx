@@ -44,7 +44,7 @@ function SwipeBackdrop({ x, isArchived, leftOnly }: { x: MotionValue<number>; is
       aria-hidden
       style={{ opacity }}
       className={cn(
-        'absolute inset-0 flex items-center rounded-[1.25rem] px-5 transition-colors duration-150',
+        'absolute inset-0 flex items-center soft-card px-5 transition-colors duration-150',
         toRight ? 'justify-start' : 'justify-end',
         armed ? 'bg-accent text-accent-fg' : 'bg-surface-hover text-muted',
       )}
@@ -94,7 +94,7 @@ function NoteCard({
       {...listeners}
       onPointerDownCapture={() => { swipedRef.current = false; }}
       onClick={handleClick}
-      className={cn('relative flex min-w-0 cursor-pointer select-none rounded-[1.25rem]', !skipEntrance && 'note-card-enter')}
+      className={cn('relative flex min-w-0 cursor-pointer select-none soft-card', !skipEntrance && 'note-card-enter')}
       style={{
         opacity: isDragging ? 0 : 1,
         animationDelay: skipEntrance ? undefined : `${Math.min(index * 30, 300)}ms`,
@@ -105,7 +105,7 @@ function NoteCard({
         data-card-face
         className={cn(
           `note-${note.color || 'default'}`,
-          'relative flex w-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] p-4',
+          'relative flex w-full min-w-0 flex-col overflow-hidden soft-card p-4',
           'card-3d',
           isSelected && '!border-accent ring-1 ring-accent',
         )}

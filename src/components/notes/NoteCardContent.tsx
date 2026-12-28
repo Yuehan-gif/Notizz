@@ -102,7 +102,7 @@ export default function NoteCardContent({ note }: { note: Note }) {
       )}
 
       {blocks.length > 0 && (
-        <div className={cn('overflow-hidden', hasTitle ? 'max-h-[7rem]' : 'max-h-[9.5rem]')}>
+        <div className={cn('overflow-hidden', 'max-h-[12rem]')}>
           {blocks.map((block, i) => (
             <Block key={i} block={block} hasTitle={hasTitle} query={query} />
           ))}

@@ -19,7 +19,7 @@ export default function Fab({ onClick }: FabProps) {
   return (
     <motion.button
       onClick={handleClick}
-      className="fixed bottom-[calc(1.5rem+var(--safe-bottom))] right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-[0_6px_20px_rgba(0,0,0,0.22)] outline-none fab-entrance cursor-pointer"
+      className="fixed bottom-[calc(1rem+var(--safe-bottom))] right-4 md:bottom-6 md:right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-[0_6px_20px_rgba(0,0,0,0.22)] outline-none fab-entrance cursor-pointer"
       whileHover={{ scale: 1.04 }}
       whileTap={{ scale: 1.1 }}
       aria-label={t('New note')}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Bell, Trash2, Calendar, Check, X } from 'lucide-react';
 import { formatDateTime, useT } from '@/lib/i18n';
@@ -9,10 +9,11 @@ import { cn } from '@/lib/utils';
 interface ReminderPopoverProps {
   reminder: number | null;
   onChange: (timestamp: number | null) => void;
-  className?: string;
+  /** The button is only visible once there is a reminder, before that the menu opens it */
+  triggerRef?: Ref<HTMLButtonElement>;
 }
 
-export default function ReminderPopover({ reminder, onChange, className }: ReminderPopoverProps) {
+export default function ReminderPopover({ reminder, onChange, triggerRef }: ReminderPopoverProps) {
   const t = useT();
   // ISO string local format helper for <input type="datetime-local" />: "YYYY-MM-DDTHH:MM"
   const getLocalDateTimeString = (timestamp: number | null): string => {
@@ -62,12 +63,13 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
     <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
         <button
+          ref={triggerRef}
+          tabIndex={hasReminder ? 0 : -1}
           className={cn(
-            'flex h-11 min-w-9 sm:min-w-11 items-center justify-center gap-1.5 rounded-full transition-all duration-150 active:scale-110',
+            'flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full transition-all duration-150 active:scale-110',
             hasReminder
-              ? 'tool-active text-accent sm:px-3'
-              : 'text-foreground/70 hover:bg-foreground/5 hover:text-foreground',
-            className,
+              ? 'tool-active min-w-11 text-accent sm:px-3'
+              : 'pointer-events-none w-0 opacity-0',
           )}
           aria-label={t('Reminder')}
           title={hasReminder ? t('Reminder on {date}', { date: formatDateTime(reminder) }) : t('Reminder')}
@@ -82,10 +84,10 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="z-[70] rounded-3xl p-4 shadow-xl fade-in menu-surface w-72 flex flex-col gap-3 outline-none"
+          className="z-[70] soft-menu menu-pop p-4 shadow-xl menu-surface w-72 flex flex-col gap-3 outline-none"
           sideOffset={8}
           collisionPadding={8}
-          align="start"
+          align="end"
         >
           <h4 className="text-sm font-semibold flex items-center gap-2 border-b border-border/10 pb-2">
             <Calendar size={15} className="text-accent" />
@@ -118,7 +120,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
                 setNowTs(Date.now());
               }}
               className={cn(
-                "w-full rounded-xl border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:ring-1 text-foreground shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)] placeholder:text-muted/50",
+                "h-11 w-full rounded-full border bg-foreground/5 px-4 text-base outline-none focus:ring-1 text-foreground",
                 isPast
                   ? "border-red-500/50 focus:border-red-500 focus:ring-red-500/30"
                   : "border-border focus:border-accent focus:ring-1 focus:ring-accent/30"

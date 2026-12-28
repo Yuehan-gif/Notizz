@@ -55,7 +55,7 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
           </button>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content className="z-[70] rounded-3xl p-2 shadow-xl fade-in menu-surface" sideOffset={8} collisionPadding={8}>
+          <Popover.Content className="z-[70] soft-menu p-2 shadow-xl fade-in menu-surface" sideOffset={8} collisionPadding={8}>
             <ColorGrid value={sharedColor} onChange={(color) => ids.forEach((id) => updateNote(id, { color }))} />
           </Popover.Content>
         </Popover.Portal>

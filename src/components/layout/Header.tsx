@@ -7,6 +7,7 @@ import { useStore } from '@/store/useStore';
 import { abbreviateText, cn } from '@/lib/utils';
 import { syncWithNextcloud, cancelSync } from '@/utils/nextcloudSync';
 import SettingsModal from '../settings/SettingsModal';
+import ViewSelect from './ViewSelect';
 
 const searchEase = 'duration-[260ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]';
 
@@ -29,6 +30,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
 
   // Desktop modal state — only used on md+ screens
   const [desktopSettingsOpen, setDesktopSettingsOpen] = useState(false);
+
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -125,68 +127,69 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
         {/* Mobile: title and search share the space. The field waits at the right
             with only its magnifier in view and slides over the title as a whole,
             so the magnifier of the button becomes the one in the field. */}
-        <div className="relative h-11 min-w-0 flex-1 overflow-clip md:hidden">
-          <h1
-            className={cn(
-              'absolute inset-y-0 left-0 right-11 truncate text-xl font-bold tracking-tight leading-[2.75rem] transition-opacity duration-150',
-              searchExpanded && 'opacity-0',
-            )}
-          >
-            {viewTitle}
-          </h1>
-
-          <div
-            className={cn(
-              'absolute inset-0 text-muted transition-transform',
-              searchEase,
-              !searchExpanded && 'translate-x-[calc(100%-2.75rem)] pointer-events-none',
-            )}
-          >
+        <div className="relative flex h-11 min-w-0 flex-1 pr-11 md:hidden">
+          <div className="absolute inset-0 overflow-clip">
             <div
               className={cn(
-                'absolute inset-0 rounded-full border border-border bg-surface transition-opacity',
+                'absolute inset-0 text-muted transition-transform',
                 searchEase,
-                !searchExpanded && 'opacity-0',
+                !searchExpanded && 'translate-x-[calc(100%-2.75rem)] pointer-events-none',
               )}
-            />
-            <Search
-              size={20}
-              className={cn('absolute left-3 top-3 transition-transform', searchEase, searchExpanded && 'scale-[0.8]')}
-            />
-            <input
-              ref={searchInputRef}
-              id="global-search-mobile"
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
-              placeholder={t('Search')}
+            >
+              <div
+                className={cn(
+                  'absolute inset-0 rounded-full border border-border bg-surface transition-opacity',
+                  searchEase,
+                  !searchExpanded && 'opacity-0',
+                )}
+              />
+              <Search
+                size={20}
+                className={cn('absolute left-3 top-3 transition-transform', searchEase, searchExpanded && 'scale-[0.8]')}
+              />
+              <input
+                ref={searchInputRef}
+                id="global-search-mobile"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                placeholder={t('Search')}
+                tabIndex={searchExpanded ? 0 : -1}
+                aria-hidden={!searchExpanded}
+                className={cn(
+                  'absolute inset-0 w-full bg-transparent pl-10 pr-11 text-base text-foreground outline-none placeholder:text-muted/60',
+                  searchExpanded ? 'transition-opacity duration-150' : 'opacity-0',
+                )}
+              />
+            </div>
+
+            <button
+              onClick={closeSearch}
               tabIndex={searchExpanded ? 0 : -1}
-              aria-hidden={!searchExpanded}
               className={cn(
-                'absolute inset-0 w-full bg-transparent pl-10 pr-11 text-base text-foreground outline-none placeholder:text-muted/60',
-                searchExpanded ? 'transition-opacity duration-150' : 'opacity-0',
+                'absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted',
+                searchExpanded ? 'transition-opacity duration-150 delay-100' : 'opacity-0 pointer-events-none',
               )}
-            />
+              aria-label={t('Close search')}
+              aria-hidden={!searchExpanded}
+              type="button"
+            >
+              <X size={16} />
+            </button>
+
+            {!searchExpanded && (
+              <button onClick={openSearch} className="absolute right-0 top-0 h-11 w-11 rounded-full" aria-label={t('Search')} type="button" />
+            )}
           </div>
 
-          <button
-            onClick={closeSearch}
-            tabIndex={searchExpanded ? 0 : -1}
-            className={cn(
-              'absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted',
-              searchExpanded ? 'transition-opacity duration-150 delay-100' : 'opacity-0 pointer-events-none',
-            )}
-            aria-label={t('Close search')}
-            aria-hidden={!searchExpanded}
-            type="button"
+          {/* Outside of the clipped area, so the list can open downwards */}
+          <div
+            inert={searchExpanded}
+            className={cn('relative -ml-2 flex min-w-0 transition-opacity duration-150', searchExpanded && 'pointer-events-none opacity-0')}
           >
-            <X size={16} />
-          </button>
-
-          {!searchExpanded && (
-            <button onClick={openSearch} className="absolute right-0 top-0 h-11 w-11 rounded-full" aria-label={t('Search')} type="button" />
-          )}
+            <ViewSelect className="max-w-full" />
+          </div>
         </div>
 
         {/* Sync status indicator */}
