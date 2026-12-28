@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { PanelLeft, Search, X, Settings as SettingsIcon, Cloud, CloudOff, CheckCircle, Loader2, PauseCircle, XCircle } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { useStore } from '@/store/useStore';
 import { abbreviateText } from '@/lib/utils';
 import { syncWithNextcloud, cancelSync } from '@/utils/nextcloudSync';
@@ -13,6 +14,7 @@ interface HeaderProps {
 }
 
 export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
+  const t = useT();
   const searchQuery = useStore((s) => s.searchQuery);
   const setSearchQuery = useStore((s) => s.setSearchQuery);
   const syncStatus = useStore((s) => s.syncStatus);
@@ -31,11 +33,11 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
   const isConnected = showNextcloudSync && !!ncServerUrl;
   const isFolderView = activeView !== 'all' && activeView !== 'archive' && activeView !== 'trash' && !activeView.startsWith('tag:');
   const rawTitle = activeView === 'all'
-    ? 'Alle Notizen'
+    ? t('All notes')
     : activeView === 'archive'
-      ? 'Archiv'
+      ? t('Archive')
       : activeView === 'trash'
-      ? 'Papierkorb'
+      ? t('Trash')
       : activeView.startsWith('tag:')
         ? `#${activeView.slice(4)}`
         : activeView;
@@ -50,12 +52,12 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
   };
 
   const getSyncTitle = () => {
-    if (syncPaused) return 'Sync pausiert';
-    if (syncStatus === 'syncing') return syncProgress ? `Sync läuft: ${syncProgress.phase} ${syncProgress.current}/${syncProgress.total}` : 'Sync läuft. Antippen zum Abbrechen.';
-    if (syncStatus === 'error') return 'Letzter Sync fehlgeschlagen. Antippen zum Wiederholen.';
-    if (syncStatus === 'success') return 'Sync fertig';
-    if (syncStatus === 'cancelled') return 'Sync abgebrochen';
-    return 'Verbunden. Antippen zum Synchronisieren.';
+    if (syncPaused) return t('Sync paused');
+    if (syncStatus === 'syncing') return syncProgress ? t('Syncing: {phase} {current}/{total}', { ...syncProgress }) : t('Syncing. Tap to cancel.');
+    if (syncStatus === 'error') return t('The last sync failed. Tap to try again.');
+    if (syncStatus === 'success') return t('Sync finished');
+    if (syncStatus === 'cancelled') return t('Sync cancelled');
+    return t('Connected. Tap to sync.');
   };
 
   const handleSettingsClick = () => {
@@ -97,12 +99,12 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center gap-2 px-4 relative overflow-hidden glass-heavy shadow-down-md" style={{ borderBottom: '1px solid var(--brd)' }}>
+      <header className="flex top-bar shrink-0 items-center gap-2 px-4 relative overflow-hidden glass-heavy shadow-down-md" style={{ borderBottom: '1px solid var(--brd)' }}>
         {/* Hamburger (mobile) */}
         <button
           onClick={onMenuClick}
           className={`${iconBtnClass} md:hidden text-muted hover:text-foreground`}
-          aria-label="Menü öffnen"
+          aria-label={t('Open menu')}
         >
           <PanelLeft size={20} />
         </button>
@@ -126,7 +128,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Notizen durchsuchen"
+            placeholder={t('Search notes')}
             className="w-full rounded-xl pl-9 pr-3 py-1.5 text-sm outline-none placeholder:text-muted/50 transition-colors"
             style={{
               background: 'var(--glass-bg)',
@@ -153,7 +155,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Suchen"
+              placeholder={t('Search')}
               className="w-full rounded-xl pl-9 pr-9 py-1.5 text-sm outline-none placeholder:text-muted/50 transition-colors"
               style={{
                 background: 'var(--glass-bg)',
@@ -164,7 +166,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             <button
               onClick={handleSearchToggle}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-0.5 text-muted hover:text-foreground"
-              aria-label="Suche schließen"
+              aria-label={t('Close search')}
               type="button"
             >
               <X size={16} />
@@ -177,7 +179,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
           <button
             onClick={handleSearchToggle}
             className={`${iconBtnClass} text-muted hover:text-foreground md:hidden`}
-            aria-label="Suchen"
+            aria-label={t('Search')}
           >
             <Search size={20} />
           </button>
@@ -189,7 +191,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
             onClick={handleSyncClick}
             disabled={syncPaused && syncStatus !== 'syncing'}
             className={`relative ${iconBtnClass} text-muted cursor-pointer disabled:cursor-default disabled:opacity-60`}
-            aria-label={syncPaused ? 'Sync pausiert' : 'Jetzt synchronisieren'}
+            aria-label={syncPaused ? t('Sync paused') : t('Sync now')}
             title={getSyncTitle()}
           >
             {syncPaused && syncStatus !== 'syncing' ? (
@@ -212,7 +214,7 @@ export default function Header({ onMenuClick, onSettingsOpen }: HeaderProps) {
         <button
           onClick={handleSettingsClick}
           className={`${iconBtnClass} text-muted hover:text-foreground`}
-          aria-label="Einstellungen"
+          aria-label={t('Settings')}
         >
           <SettingsIcon size={20} />
         </button>

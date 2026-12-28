@@ -6,9 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Notizz',
     short_name: 'Notizz',
-    description: 'Notizen mit Ordnern und Checklisten, auch ohne Internet',
+    description: 'Notes with folders and checklists, also offline',
     start_url: '/',
-    lang: 'de',
+    lang: 'en',
     display: 'standalone',
     orientation: 'portrait',
     id: '/',

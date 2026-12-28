@@ -6,6 +6,7 @@ import {
   AlertTriangle, Trash2, RotateCcw, CheckCircle, AlertCircle,
   XCircle, FileText, Folder, Pin, Archive, Link2, Clock, Cloud,
 } from 'lucide-react';
+import { formatDateTime, type TextKey, useT } from '@/lib/i18n';
 import { useStore } from '@/store/useStore';
 import { SettingsRow, Toggle } from './ui';
 import { countNotes } from '@/lib/noteActions';
@@ -17,6 +18,7 @@ import { cancelSync, syncWithNextcloud } from '@/utils/nextcloudSync';
 /* ------------------------------------------------------------------ */
 
 function SyncControl() {
+  const t = useT();
   const syncPaused = useStore((s) => s.syncPaused);
   const setSyncPaused = useStore((s) => s.setSyncPaused);
   const syncStatus = useStore((s) => s.syncStatus);
@@ -25,18 +27,18 @@ function SyncControl() {
 
   return (
     <div className="space-y-3">
-      <h4 className="text-xs font-semibold text-muted uppercase tracking-wider">Sync steuern</h4>
+      <h4 className="text-xs font-semibold text-muted uppercase tracking-wider">{t('Sync control')}</h4>
 
       {/* Pause / Resume toggle */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           {syncPaused ? <PauseCircle size={16} className="text-amber-400" /> : <PlayCircle size={16} className="text-emerald-400" />}
-          <span className="text-sm font-medium">Sync pausieren</span>
+          <span className="text-sm font-medium">{t('Pause sync')}</span>
         </div>
-        <Toggle label="Sync pausieren" checked={syncPaused} onChange={setSyncPaused} />
+        <Toggle label={t('Pause sync')} checked={syncPaused} onChange={setSyncPaused} />
       </div>
       {syncPaused && (
-        <p className="text-xs text-amber-400/80">Es wird nichts abgeglichen.</p>
+        <p className="text-xs text-amber-400/80">{t('Nothing is being synced.')}</p>
       )}
 
       {/* Cancel running sync */}
@@ -46,7 +48,7 @@ function SyncControl() {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-400 transition-all duration-100 hover:bg-red-500/20 active:scale-[0.98]"
         >
           <StopCircle size={16} />
-          Laufenden Sync abbrechen
+          {t('Cancel running sync')}
         </button>
       )}
 
@@ -54,20 +56,20 @@ function SyncControl() {
       {syncCursor && syncStatus !== 'syncing' && (
         <div className="space-y-2 rounded-xl border border-violet-500/20 bg-violet-500/5 p-3">
           <p className="text-xs text-violet-300">
-            Unterbrochener Sync: {syncCursor.pendingIds.length} Einträge offen
+            {t('Interrupted sync: {n} entries left', { n: syncCursor.pendingIds.length })}
           </p>
           <div className="flex gap-2">
             <button
               onClick={() => setSyncCursor(null)}
               className="flex-1 rounded-xl border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-hover active:scale-95 transition-transform duration-100"
             >
-              Verwerfen
+              {t('Discard')}
             </button>
             <button
               onClick={() => syncWithNextcloud().catch(() => {})}
               className="flex-1 rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 active:scale-95 transition-transform duration-100"
             >
-              Fortsetzen
+              {t('Continue')}
             </button>
           </div>
         </div>
@@ -86,18 +88,19 @@ function formatDuration(ms: number): string {
 }
 
 function formatTime(ts: number): string {
-  return new Date(ts).toLocaleString('de-DE', {
+  return formatDateTime(ts, {
     month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 }
 
-const STATUS_CONFIG: Record<SyncLogEntry['status'], { icon: typeof CheckCircle; color: string; label: string }> = {
-  success: { icon: CheckCircle, color: 'text-emerald-400', label: 'Erfolgreich' },
-  error: { icon: AlertCircle, color: 'text-red-400', label: 'Fehler' },
-  cancelled: { icon: XCircle, color: 'text-amber-400', label: 'Abgebrochen' },
+const STATUS_CONFIG: Record<SyncLogEntry['status'], { icon: typeof CheckCircle; color: string; label: TextKey }> = {
+  success: { icon: CheckCircle, color: 'text-emerald-400', label: 'Successful' },
+  error: { icon: AlertCircle, color: 'text-red-400', label: 'Error' },
+  cancelled: { icon: XCircle, color: 'text-amber-400', label: 'Cancelled' },
 };
 
 function SyncLogs() {
+  const t = useT();
   const syncLogs = useStore((s) => s.syncLogs);
   const clearSyncLogs = useStore((s) => s.clearSyncLogs);
 
@@ -106,17 +109,17 @@ function SyncLogs() {
       <div className="flex items-center justify-between">
         <h4 className="flex items-center gap-1.5 text-xs font-semibold text-muted uppercase tracking-wider">
           <History size={14} />
-          Sync-Verlauf
+          {t('Sync history')}
         </h4>
         {syncLogs.length > 0 && (
           <button onClick={clearSyncLogs} className="text-xs text-muted hover:text-foreground transition-colors">
-            Leeren
+            {t('Empty')}
           </button>
         )}
       </div>
 
       {syncLogs.length === 0 ? (
-        <p className="text-xs text-muted/60 italic">Noch kein Verlauf.</p>
+        <p className="text-xs text-muted/60 italic">{t('No history yet.')}</p>
       ) : (
         <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
           {syncLogs.map((log, i) => {
@@ -127,7 +130,7 @@ function SyncLogs() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Icon size={12} className={cfg.color} />
-                    <span className={`text-xs font-medium ${cfg.color}`}>{cfg.label}</span>
+                    <span className={`text-xs font-medium ${cfg.color}`}>{t(cfg.label)}</span>
                   </div>
                   <span className="text-[10px] text-muted">{formatTime(log.timestamp)}</span>
                 </div>
@@ -156,6 +159,7 @@ function SyncLogs() {
 /* ------------------------------------------------------------------ */
 
 function AppStats() {
+  const t = useT();
   const notes = useStore((s) => s.notes);
   const folders = useStore((s) => s.folders);
   const ncSyncMap = useStore((s) => s.ncSyncMap);
@@ -174,19 +178,19 @@ function AppStats() {
   }, [notes, folders, ncSyncMap, pendingDeletes]);
 
   const items = [
-    { icon: FileText, label: 'Notizen', value: stats.total },
-    { icon: Archive, label: 'Archiviert', value: stats.archived },
-    { icon: Pin, label: 'Angepinnt', value: stats.pinned },
-    { icon: Folder, label: 'Ordner', value: stats.folders },
-    { icon: CheckCircle, label: 'Mit Checkliste', value: stats.withChecklists },
-    ...(showNextcloudSync ? [{ icon: Link2, label: 'Abgeglichen', value: stats.linkedNotes }] : []),
+    { icon: FileText, label: t('Notes'), value: stats.total },
+    { icon: Archive, label: t('Archived'), value: stats.archived },
+    { icon: Pin, label: t('Pinned'), value: stats.pinned },
+    { icon: Folder, label: t('Folders'), value: stats.folders },
+    { icon: CheckCircle, label: t('With checklist'), value: stats.withChecklists },
+    ...(showNextcloudSync ? [{ icon: Link2, label: t('Synced'), value: stats.linkedNotes }] : []),
   ];
 
   return (
     <div className="space-y-3">
       <h4 className="flex items-center gap-1.5 text-xs font-semibold text-muted uppercase tracking-wider">
         <BarChart3 size={14} />
-        Statistik
+        {t('Statistics')}
       </h4>
       <div className="grid grid-cols-3 gap-2">
         {items.map(({ icon: Icon, label, value }) => (
@@ -198,10 +202,10 @@ function AppStats() {
         ))}
       </div>
       <div className="flex items-center justify-between text-xs text-muted">
-        {showNextcloudSync && <span>Letzter Sync: {ncLastSync ? formatTime(ncLastSync) : 'noch nie'}</span>}
+        {showNextcloudSync && <span>{t('Last sync:')} {ncLastSync ? formatTime(ncLastSync) : t('never')}</span>}
       </div>
       {showNextcloudSync && stats.pendingDeletes > 0 && (
-        <p className="text-xs text-amber-400/80">{stats.pendingDeletes} Notiz(en) werden beim nächsten Sync gelöscht.</p>
+        <p className="text-xs text-amber-400/80">{t('Notes to be deleted with the next sync: {n}', { n: stats.pendingDeletes })}</p>
       )}
     </div>
   );
@@ -212,6 +216,7 @@ function AppStats() {
 /* ------------------------------------------------------------------ */
 
 function DangerZone() {
+  const t = useT();
   const resetSyncMap = useStore((s) => s.resetSyncMap);
   const purgePendingDeletes = useStore((s) => s.purgePendingDeletes);
   const clearAllData = useStore((s) => s.clearAllData);
@@ -232,7 +237,7 @@ function DangerZone() {
   };
 
   const handleClearAll = () => {
-    if (deleteInput === 'LÖSCHEN') {
+    if (deleteInput === t('DELETE')) {
       clearAllData();
       setConfirmClearAll(false);
       setDeleteInput('');
@@ -243,7 +248,7 @@ function DangerZone() {
     <div className="space-y-3">
       <h4 className="flex items-center gap-1.5 text-xs font-semibold text-red-400 uppercase tracking-wider">
         <AlertTriangle size={14} />
-        Vorsicht
+        {t('Danger zone')}
       </h4>
 
       {/* Reset Sync Map */}
@@ -251,13 +256,13 @@ function DangerZone() {
         <div>
           {confirmResetSync ? (
             <div className="space-y-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
-              <p className="text-xs text-amber-300">Alle Notizen werden von Nextcloud getrennt und beim nächsten Sync neu zugeordnet. Fortfahren?</p>
+              <p className="text-xs text-amber-300">{t('All notes are disconnected from Nextcloud and matched again with the next sync. Continue?')}</p>
               <div className="flex gap-2">
                 <button onClick={() => setConfirmResetSync(false)} className="flex-1 rounded-xl border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-hover active:scale-95 transition-transform duration-100">
-                  Abbrechen
+                  {t('Cancel')}
                 </button>
                 <button onClick={handleResetSync} className="flex-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-500 active:scale-95 transition-transform duration-100">
-                  Zurücksetzen
+                  {t('Reset')}
                 </button>
               </div>
             </div>
@@ -267,7 +272,7 @@ function DangerZone() {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted transition-all duration-100 hover:bg-surface-hover hover:text-foreground active:scale-[0.98]"
             >
               <RotateCcw size={14} />
-              Sync-Zuordnung zurücksetzen
+              {t('Reset sync matching')}
             </button>
           )}
         </div>
@@ -280,7 +285,7 @@ function DangerZone() {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted transition-all duration-100 hover:bg-surface-hover hover:text-foreground active:scale-[0.98]"
         >
           <Trash2 size={14} />
-          Offene Löschungen verwerfen ({pendingDeletes.length})
+          {t('Discard pending deletions ({n})', { n: pendingDeletes.length })}
         </button>
       )}
 
@@ -292,27 +297,28 @@ function DangerZone() {
         {confirmClearAll ? (
           <div className="space-y-2 rounded-xl border border-red-500/20 bg-red-500/5 p-3">
             <p className="text-xs text-red-300">
-              <strong>Alle Notizen, Ordner, der Papierkorb und die Backups in der App</strong> werden endgültig gelöscht. Dateien unter Dokumente/Notizz bleiben erhalten.
+              <strong>{t('All notes, folders, the trash and the backups in the app')}</strong>{' '}
+              {t('will be deleted for good. Files in Documents/Notizz are kept.')}
             </p>
-            <p className="text-xs text-red-300/70">Gib zur Bestätigung <strong>LÖSCHEN</strong> ein:</p>
+            <p className="text-xs text-red-300/70">{t('To confirm, type')} <strong>{t('DELETE')}</strong></p>
             <input
               type="text"
               value={deleteInput}
               onChange={(e) => setDeleteInput(e.target.value)}
-              placeholder="LÖSCHEN"
+              placeholder={t('DELETE')}
               className="w-full rounded-xl border border-red-500/30 bg-black/10 dark:bg-black/20 px-3 py-2 text-sm text-red-300 outline-none placeholder:text-red-400/30 focus:border-red-500 focus:ring-1 focus:ring-red-500/30 shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)]"
               autoComplete="off"
             />
             <div className="flex gap-2">
               <button onClick={() => { setConfirmClearAll(false); setDeleteInput(''); }} className="flex-1 rounded-xl border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-hover active:scale-95 transition-transform duration-100">
-                Abbrechen
+                {t('Cancel')}
               </button>
               <button
                 onClick={handleClearAll}
-                disabled={deleteInput !== 'LÖSCHEN'}
+                disabled={deleteInput !== t('DELETE')}
                 className="flex-1 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 disabled:active:scale-100 transition-all duration-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
               >
-                Alles löschen
+                {t('Delete everything')}
               </button>
             </div>
           </div>
@@ -322,7 +328,7 @@ function DangerZone() {
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 px-4 py-2 text-sm font-medium text-red-400 transition-all duration-100 hover:bg-red-500/10 active:scale-[0.98]"
           >
             <Trash2 size={14} />
-            Alles löschen
+            {t('Delete everything')}
           </button>
         )}
       </div>
@@ -335,6 +341,7 @@ function DangerZone() {
 /* ------------------------------------------------------------------ */
 
 function ClearArchiveButton() {
+  const t = useT();
   const notes = useStore((s) => s.notes);
   const clearArchive = useStore((s) => s.clearArchive);
   const [confirm, setConfirm] = useState(false);
@@ -348,20 +355,20 @@ function ClearArchiveButton() {
       {confirm ? (
         <div className="space-y-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
           <p className="text-xs text-amber-300">
-            {countNotes(archivedCount)} aus dem Archiv in den Papierkorb legen?
+            {t('Move {notes} from the archive to the trash?', { notes: countNotes(archivedCount) })}
           </p>
           <div className="flex gap-2">
             <button
               onClick={() => setConfirm(false)}
               className="flex-1 rounded-xl border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-hover active:scale-95 transition-transform duration-100"
             >
-              Abbrechen
+              {t('Cancel')}
             </button>
             <button
               onClick={() => { clearArchive(); setConfirm(false); }}
               className="flex-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-500 active:scale-95 transition-transform duration-100"
             >
-              In den Papierkorb
+              {t('Move to trash')}
             </button>
           </div>
         </div>
@@ -371,7 +378,7 @@ function ClearArchiveButton() {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted transition-all duration-100 hover:bg-surface-hover hover:text-foreground active:scale-[0.98]"
         >
           <Archive size={14} />
-          Archiv leeren ({archivedCount})
+          {t('Empty archive ({n})', { n: archivedCount })}
         </button>
       )}
     </div>
@@ -383,13 +390,14 @@ function ClearArchiveButton() {
 /* ------------------------------------------------------------------ */
 
 function NextcloudToggle() {
+  const t = useT();
   const showNextcloudSync = useStore((s) => s.showNextcloudSync);
   const setShowNextcloudSync = useStore((s) => s.setShowNextcloudSync);
 
   return (
     <div className="-mx-4">
-      <SettingsRow icon={Cloud} label="Nextcloud-Sync anzeigen" hint="Funktioniert nur in der Web-Version mit eigenem Server">
-        <Toggle label="Nextcloud-Sync anzeigen" checked={showNextcloudSync} onChange={setShowNextcloudSync} />
+      <SettingsRow icon={Cloud} label={t('Show Nextcloud sync')} hint={t('Only works in the web version with your own server')}>
+        <Toggle label={t('Show Nextcloud sync')} checked={showNextcloudSync} onChange={setShowNextcloudSync} />
       </SettingsRow>
     </div>
   );

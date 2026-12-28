@@ -3,6 +3,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Palette } from 'lucide-react';
 import ColorGrid from '@/components/notes/ColorGrid';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface ColorPickerProps {
@@ -12,6 +13,7 @@ interface ColorPickerProps {
 }
 
 export default function ColorPicker({ value, onChange, className }: ColorPickerProps) {
+  const t = useT();
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
@@ -20,8 +22,8 @@ export default function ColorPicker({ value, onChange, className }: ColorPickerP
             'rounded-xl p-2 text-muted transition-all duration-100 active:scale-95 hover:bg-surface-hover hover:text-foreground',
             className,
           )}
-          aria-label="Farbe wählen"
-          title="Farbe"
+          aria-label={t('Choose color')}
+          title={t('Color')}
         >
           <Palette size={17} />
         </button>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEditor, EditorContent } from '@tiptap/react';
+import { formatDateTime, useT } from '@/lib/i18n';
 import { editorExtensions } from './editorConfig';
 import { useStore } from '@/store/useStore';
 import { cn, stripHtml } from '@/lib/utils';
@@ -16,6 +17,7 @@ interface MergeConflictModalProps {
 }
 
 export default function MergeConflictModal({ noteId, onClose }: MergeConflictModalProps) {
+  const t = useT();
   const note = useStore((s) => s.notes.find((n) => n.id === noteId));
   const resolveConflict = useStore((s) => s.resolveConflict);
 
@@ -59,7 +61,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
   };
 
   const formatTimestamp = (ts: number): string => {
-    return new Date(ts).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    return formatDateTime(ts);
   };
 
   return (
@@ -70,9 +72,9 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
           className="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 flex flex-col max-h-[90vh] md:max-w-4xl md:left-1/2 md:-translate-x-1/2 rounded-3xl card-3d menu-surface border border-border/15 p-6 shadow-2xl overflow-y-auto"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title className="sr-only">Sync-Konflikt lösen</Dialog.Title>
+          <Dialog.Title className="sr-only">{t('Resolve sync conflict')}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Änderungen auf dem Gerät und in der Cloud zusammenführen.
+            {t('Merge the changes from this device and the cloud.')}
           </Dialog.Description>
 
           {/* Header Warning */}
@@ -81,9 +83,9 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
               <AlertTriangle size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-foreground leading-tight">Sync-Konflikt</h2>
+              <h2 className="text-lg font-bold text-foreground leading-tight">{t('Sync conflict')}</h2>
               <p className="text-xs text-muted">
-                Die Notiz wurde auf diesem Gerät und in Nextcloud geändert.
+                {t('The note was changed on this device and in Nextcloud.')}
               </p>
             </div>
           </div>
@@ -98,19 +100,19 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
               <div className="flex items-center justify-between border-b border-border/10 pb-2">
                 <span className="text-xs font-bold uppercase text-muted flex items-center gap-1.5">
                   <Smartphone size={13} className="text-accent" />
-                  Auf diesem Gerät
+                  {t('On this device')}
                 </span>
                 <span className="text-[10px] text-muted">{formatTimestamp(note.updatedAt)}</span>
               </div>
               <div className="flex-1 flex flex-col gap-2 min-h-[100px]">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-foreground truncate max-w-[80%]">
-                    {note.title || <span className="italic opacity-40">Ohne Titel</span>}
+                    {note.title || <span className="italic opacity-40">{t('Untitled')}</span>}
                   </h3>
                   {note.isPinned && <Pin size={12} className="text-accent fill-accent shrink-0" />}
                 </div>
                 <p className="text-xs text-muted/80 line-clamp-4 leading-relaxed break-words">
-                  {stripHtml(note.content) || <span className="italic opacity-40">Kein Inhalt</span>}
+                  {stripHtml(note.content) || <span className="italic opacity-40">{t('No content')}</span>}
                 </p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-2 border-t border-border/5">
                   {note.folder && (
@@ -119,7 +121,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
                     </span>
                   )}
                   <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-semibold text-muted border border-border/10 uppercase">
-                    Farbe: {note.color}
+                    {t('Color:')} {note.color}
                   </span>
                 </div>
               </div>
@@ -127,7 +129,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
                 onClick={handleKeepLocal}
                 className="w-full mt-2 rounded-xl bg-surface-hover hover:bg-surface-hover/80 text-foreground py-2 text-xs font-semibold transition-all border border-border/10 shadow-sm active:scale-[0.98]"
               >
-                Diese Version behalten
+                {t('Keep this version')}
               </button>
             </div>
 
@@ -139,19 +141,19 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
               <div className="flex items-center justify-between border-b border-border/10 pb-2">
                 <span className="text-xs font-bold uppercase text-muted flex items-center gap-1.5">
                   <Server size={13} className="text-sky-400" />
-                  In Nextcloud
+                  {t('In Nextcloud')}
                 </span>
                 <span className="text-[10px] text-muted">{formatTimestamp(conflict.remoteUpdatedAt)}</span>
               </div>
               <div className="flex-1 flex flex-col gap-2 min-h-[100px]">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-foreground truncate max-w-[80%]">
-                    {conflict.remoteTitle || <span className="italic opacity-40">Ohne Titel</span>}
+                    {conflict.remoteTitle || <span className="italic opacity-40">{t('Untitled')}</span>}
                   </h3>
                   {conflict.remoteIsPinned && <Pin size={12} className="text-accent fill-accent shrink-0" />}
                 </div>
                 <p className="text-xs text-muted/80 line-clamp-4 leading-relaxed break-words">
-                  {stripHtml(conflict.remoteContent) || <span className="italic opacity-40">Kein Inhalt</span>}
+                  {stripHtml(conflict.remoteContent) || <span className="italic opacity-40">{t('No content')}</span>}
                 </p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-2 border-t border-border/5">
                   {conflict.remoteFolder && (
@@ -160,7 +162,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
                     </span>
                   )}
                   <span className="rounded-full bg-white/5 px-2 py-0.5 text-[9px] font-semibold text-muted border border-border/10 uppercase">
-                    Farbe: {conflict.remoteColor}
+                    {t('Color:')} {conflict.remoteColor}
                   </span>
                 </div>
               </div>
@@ -168,7 +170,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
                 onClick={handleKeepRemote}
                 className="w-full mt-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 py-2 text-xs font-semibold transition-all border border-sky-500/20 shadow-sm active:scale-[0.98]"
               >
-                Nextcloud-Version behalten
+                {t('Keep the Nextcloud version')}
               </button>
             </div>
           </div>
@@ -176,7 +178,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
           {/* Merged Editor Section */}
           <div className="flex flex-col gap-3 border-t border-border/10 pt-4 mb-4">
             <h4 className="text-xs font-bold uppercase text-muted tracking-wider">
-              Zusammengeführte Notiz bearbeiten
+              {t('Edit merged note')}
             </h4>
 
             {/* Editor Container */}
@@ -188,7 +190,7 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
                 type="text"
                 value={mergedTitle}
                 onChange={(e) => setMergedTitle(e.target.value)}
-                placeholder="Titel"
+                placeholder={t('Title')}
                 className="w-full bg-transparent text-sm font-bold placeholder:text-muted/40 outline-none border-b border-border/5 pb-2"
               />
 
@@ -209,14 +211,14 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
                         ? "bg-accent/15 text-accent border-accent/20"
                         : "text-muted hover:bg-surface-hover hover:text-foreground"
                     )}
-                    title="Anpinnen" aria-label="Anpinnen"
+                    title={t('Pin')} aria-label={t('Pin')}
                   >
                     <Pin size={16} className={mergedIsPinned ? 'fill-accent' : ''} />
                   </button>
                 </div>
 
                 <div className="text-[10px] text-muted/60">
-                  Ordner, Farbe und Pin der fertigen Notiz
+                  {t('Folder, color and pin of the finished note')}
                 </div>
               </div>
             </div>
@@ -229,14 +231,14 @@ export default function MergeConflictModal({ noteId, onClose }: MergeConflictMod
               className="rounded-xl px-4 py-2 text-xs font-semibold text-muted hover:text-foreground flex items-center gap-1.5 transition-colors active:scale-95"
             >
               <X size={15} />
-              Später lösen
+              {t('Resolve later')}
             </button>
             <button
               onClick={handleAcceptMerged}
               className="rounded-xl bg-accent text-accent-fg px-4 py-2 text-xs font-semibold hover:opacity-90 flex items-center gap-1.5 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_4px_12px_rgba(0,0,0,0.15)] active:scale-95"
             >
               <Check size={15} />
-              Zusammengeführte Notiz übernehmen
+              {t('Use merged note')}
             </button>
           </div>
         </Dialog.Content>

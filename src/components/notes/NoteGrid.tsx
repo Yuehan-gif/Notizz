@@ -8,6 +8,7 @@ import {
 import {
   SortableContext, rectSortingStrategy, arrayMove,
 } from '@dnd-kit/sortable';
+import { useT } from '@/lib/i18n';
 import { useStore, type Note } from '@/store/useStore';
 import { cn, noteSearchText, noteTags, vibrate } from '@/lib/utils';
 import { useGridReflow } from '@/lib/gridMotion';
@@ -35,6 +36,7 @@ function useStableIds(notes: Note[]): string[] {
 }
 
 export default function NoteGrid() {
+  const t = useT();
   const notes = useStore((s) => s.notes);
   const activeView = useStore((s) => s.activeView);
   const searchQuery = useStore((s) => s.searchQuery);
@@ -307,8 +309,8 @@ export default function NoteGrid() {
   );
 
   const emptyText = searchQuery
-    ? 'Keine passenden Notizen gefunden.'
-    : activeView === 'archive' ? 'Das Archiv ist leer.' : 'Noch keine Notizen. Leg eine an!';
+    ? t('No matching notes found.')
+    : activeView === 'archive' ? t('The archive is empty.') : t('No notes yet. Create one!');
 
   const hasPinned = pinned.length > 0;
   const hasOthers = shownOthers.length > 0;
@@ -327,7 +329,7 @@ export default function NoteGrid() {
       <div
         ref={scrollRef}
         data-nav-swipe={selectedNoteIds.length === 0 && !activeDragId ? '' : undefined}
-        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-20 md:px-6 touch-pan-y"
+        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-[calc(5rem+var(--safe-bottom))] md:px-6 touch-pan-y"
         onClick={handleBackgroundClick}
       >
         {filtered.length === 0 && !hasConflicts && (
@@ -343,9 +345,11 @@ export default function NoteGrid() {
                 <AlertTriangle size={18} className="animate-pulse" />
               </div>
               <div>
-                <p className="text-sm font-bold text-foreground leading-tight">Sync-Konflikte gefunden</p>
+                <p className="text-sm font-bold text-foreground leading-tight">{t('Sync conflicts found')}</p>
                 <p className="text-[11px] text-muted">
-                  {conflictedNotes.length === 1 ? '1 Notiz wurde' : `${conflictedNotes.length} Notizen wurden`} an zwei Orten geändert.
+                  {conflictedNotes.length === 1
+                    ? t('1 note was changed in two places.')
+                    : t('{n} notes were changed in two places.', { n: conflictedNotes.length })}
                 </p>
               </div>
             </div>
@@ -353,7 +357,7 @@ export default function NoteGrid() {
               onClick={() => setResolvingConflictNoteId(conflictedNotes[0].id)}
               className="shrink-0 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-black transition-all hover:bg-amber-400 active:scale-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),_0_2px_6px_rgba(245,158,11,0.2)]"
             >
-              Jetzt lösen
+              {t('Resolve now')}
             </button>
           </div>
         )}
@@ -380,7 +384,7 @@ export default function NoteGrid() {
           {hasPinned && hasOthers && (
             <div className="flex items-center gap-3 mb-3">
               <div className="flex-1 h-px bg-border" />
-              <span className="text-[10px] font-semibold text-muted/60 uppercase tracking-wider">Weitere</span>
+              <span className="text-[10px] font-semibold text-muted/60 uppercase tracking-wider">{t('Others')}</span>
               <div className="flex-1 h-px bg-border" />
             </div>
           )}

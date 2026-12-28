@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { useStore } from '@/store/useStore';
 import { useHydration } from '@/hooks/useHydration';
 import { syncWithNextcloud } from '@/utils/nextcloudSync';
@@ -22,6 +22,7 @@ export default function ClientProvider({ children }: { children: React.ReactNode
   const hydration = useHydration();
   const hydrated = hydration.status === 'ready';
   const theme = useStore((s) => s.theme);
+  const language = useStore((s) => s.language);
   const syncInterval = useStore((s) => s.syncInterval);
   const ncServerUrl = useStore((s) => s.ncServerUrl);
   const syncPaused = useStore((s) => s.syncPaused);
@@ -33,7 +34,15 @@ export default function ClientProvider({ children }: { children: React.ReactNode
     const root = document.documentElement;
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
+    if (Capacitor.isNativePlatform()) {
+      // Clock and battery have to stand out against the app, not the system theme
+      void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   // Housekeeping on start and whenever the app is opened again
   useEffect(() => {

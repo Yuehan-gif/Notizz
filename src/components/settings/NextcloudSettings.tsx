@@ -3,11 +3,13 @@
 import { useCallback, useState } from 'react';
 import { AlertCircle, CheckCircle, Cloud, Loader2, RefreshCw, Timer, Unplug, Wifi } from 'lucide-react';
 import InlineSelect from '@/components/ui/InlineSelect';
+import { formatDateTime, useT } from '@/lib/i18n';
 import { useStore, type SyncInterval } from '@/store/useStore';
 import { syncWithNextcloud, testConnection, type ConnectionTestResult, type SyncResult } from '@/utils/nextcloudSync';
 import { inputClass, SettingsGroup } from './ui';
 
 export default function NextcloudSettings() {
+  const t = useT();
   const ncServerUrl = useStore((s) => s.ncServerUrl);
   const ncUsername = useStore((s) => s.ncUsername);
   const ncAppPassword = useStore((s) => s.ncAppPassword);
@@ -62,11 +64,7 @@ export default function NextcloudSettings() {
     setIsTesting(false);
   }, [ncServerUrl, ncUsername, ncAppPassword]);
 
-  const formatLastSync = (ts: number) => {
-    if (!ts) return 'Noch nie';
-    const d = new Date(ts);
-    return d.toLocaleString('de-DE');
-  };
+  const formatLastSync = (ts: number) => (ts ? formatDateTime(ts) : t('never'));
 
   return (
     <SettingsGroup title="Nextcloud">
@@ -75,8 +73,7 @@ export default function NextcloudSettings() {
       /* ---------- Credentials Form ---------- */
       <div className="space-y-3">
         <p className="text-xs text-muted">
-          Verbinde dich mit deinem Nextcloud-Server, um Notizen abzugleichen.
-          Nutze dafür ein App-Passwort.
+          {t('Connect to your Nextcloud server to sync notes. Use an app password for this.')}
         </p>
         <input
           id="nc-server-url"
@@ -92,7 +89,7 @@ export default function NextcloudSettings() {
           type="text"
           value={ncUser}
           onChange={(e) => setNcUser(e.target.value)}
-          placeholder="Benutzername"
+          placeholder={t('Username')}
           className={inputClass}
           autoComplete="username"
         />
@@ -101,7 +98,7 @@ export default function NextcloudSettings() {
           type="password"
           value={ncPass}
           onChange={(e) => setNcPass(e.target.value)}
-          placeholder="App-Passwort"
+          placeholder={t('App password')}
           className={inputClass}
           autoComplete="current-password"
         />
@@ -112,9 +109,9 @@ export default function NextcloudSettings() {
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-all duration-100 hover:bg-surface-hover active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
           >
             {isTesting ? (
-              <><Loader2 size={16} className="animate-spin" />Teste …</>
+              <><Loader2 size={16} className="animate-spin" />{t('Testing …')}</>
             ) : (
-              <><Wifi size={16} />Testen</>
+              <><Wifi size={16} />{t('Test')}</>
             )}
           </button>
           <button
@@ -123,7 +120,7 @@ export default function NextcloudSettings() {
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg transition-all duration-100 hover:opacity-90 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
           >
             <Cloud size={16} />
-            Verbinden
+            {t('Connect')}
           </button>
         </div>
         {/* Test result feedback */}
@@ -150,28 +147,28 @@ export default function NextcloudSettings() {
         <div className="rounded-xl shadow-md glass bg-black/5 p-3">
           <div className="flex items-center gap-2 text-xs">
             <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-medium text-foreground">Verbunden</span>
+            <span className="font-medium text-foreground">{t('Connected')}</span>
           </div>
           <p className="mt-1 text-xs text-muted truncate">{ncServerUrl}</p>
-          <p className="text-xs text-muted">Benutzer: {ncUsername}</p>
-          <p className="text-xs text-muted">Letzter Sync: {formatLastSync(ncLastSync)}</p>
+          <p className="text-xs text-muted">{t('User:')} {ncUsername}</p>
+          <p className="text-xs text-muted">{t('Last sync:')} {formatLastSync(ncLastSync)}</p>
         </div>
 
         {/* Auto-Sync interval */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Timer size={16} className="text-muted" />
-            <span className="text-sm font-medium">Automatisch</span>
+            <span className="text-sm font-medium">{t('Automatic')}</span>
           </div>
           <InlineSelect
             value={syncInterval}
             onChange={(v) => setSyncInterval(v as SyncInterval)}
             className="max-w-[45%]"
             options={[
-              { value: 'manual', label: 'Nur manuell' },
-              { value: 'onExit', label: 'Bei Änderungen' },
-              { value: '10m', label: 'Alle 10 Min.' },
-              { value: '1h', label: 'Stündlich' },
+              { value: 'manual', label: t('Only manually') },
+              { value: 'onExit', label: t('On changes') },
+              { value: '10m', label: t('Every 10 min') },
+              { value: '1h', label: t('Hourly') },
             ]}
           />
         </div>
@@ -185,9 +182,9 @@ export default function NextcloudSettings() {
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-all duration-100 hover:bg-surface-hover active:scale-95 disabled:opacity-50 disabled:transform-none"
           >
             {isTesting ? (
-              <><Loader2 size={16} className="animate-spin" />Teste …</>
+              <><Loader2 size={16} className="animate-spin" />{t('Testing …')}</>
             ) : (
-              <><Wifi size={16} />Testen</>
+              <><Wifi size={16} />{t('Test')}</>
             )}
           </button>
           <button
@@ -197,9 +194,9 @@ export default function NextcloudSettings() {
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg transition-all duration-100 hover:opacity-90 active:scale-95 disabled:opacity-70 disabled:transform-none shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
           >
             {syncStatus === 'syncing' ? (
-              <><Loader2 size={16} className="animate-spin" />Läuft …</>
+              <><Loader2 size={16} className="animate-spin" />{t('Running …')}</>
             ) : (
-              <><RefreshCw size={16} />Jetzt abgleichen</>
+              <><RefreshCw size={16} />{t('Sync now')}</>
             )}
           </button>
         </div>
@@ -226,10 +223,10 @@ export default function NextcloudSettings() {
           <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
             <CheckCircle size={14} className="mt-0.5 shrink-0 text-emerald-400" />
             <div>
-              <p className="font-medium text-emerald-300">Abgleich fertig</p>
+              <p className="font-medium text-emerald-300">{t('Sync finished')}</p>
               <p className="text-emerald-300/70">
-                {syncResult.pushed} gesendet, {syncResult.pulled} geholt
-                {syncResult.errors.length > 0 && `, ${syncResult.errors.length} Fehler`}
+                {t('{pushed} sent, {pulled} received', { pushed: syncResult.pushed, pulled: syncResult.pulled })}
+                {syncResult.errors.length > 0 && `, ${t('{n} errors', { n: syncResult.errors.length })}`}
               </p>
             </div>
           </div>
@@ -239,8 +236,8 @@ export default function NextcloudSettings() {
           <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs">
             <AlertCircle size={14} className="mt-0.5 shrink-0 text-red-400" />
             <div>
-              <p className="font-medium text-red-300">Abgleich fehlgeschlagen</p>
-              <p className="text-red-300/70">{syncError || 'Unbekannter Fehler'}</p>
+              <p className="font-medium text-red-300">{t('Sync failed')}</p>
+              <p className="text-red-300/70">{syncError || t('Unknown error')}</p>
             </div>
           </div>
         )}
@@ -251,7 +248,7 @@ export default function NextcloudSettings() {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium text-muted transition-all duration-100 hover:bg-surface-hover hover:text-foreground active:scale-95"
         >
           <Unplug size={16} />
-          Trennen
+          {t('Disconnect')}
         </button>
       </div>
     )}

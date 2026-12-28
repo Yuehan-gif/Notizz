@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { AlertCircle, Check, Download, FileJson, FileText, History, Upload } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { listBackups, restoreFromBackup } from '@/lib/backup';
+import { formatDateTime, useT } from '@/lib/i18n';
 import { countNotes, updateReminders } from '@/lib/noteActions';
 import type { Backup } from '@/lib/storage/db';
 import { useStore } from '@/store/useStore';
@@ -15,7 +16,7 @@ import { SettingsBlock, SettingsButton, SettingsGroup, StatusLine } from './ui';
 type Status = { tone: 'ok' | 'error'; text: string } | null;
 
 const formatDate = (ts: number) =>
-  new Date(ts).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  formatDateTime(ts, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function StatusMessage({ status }: { status: Status }) {
   if (!status) return null;
@@ -23,13 +24,14 @@ function StatusMessage({ status }: { status: Status }) {
 }
 
 function AutomaticBackups() {
+  const t = useT();
   const [backups, setBackups] = useState<Backup[]>([]);
   const [selected, setSelected] = useState<Backup | null>(null);
   const [status, setStatus] = useState<Status>(null);
 
   const refresh = useCallback(() => {
-    listBackups().then(setBackups, () => setStatus({ tone: 'error', text: 'Backups konnten nicht gelesen werden.' }));
-  }, []);
+    listBackups().then(setBackups, () => setStatus({ tone: 'error', text: t('Backups could not be read.') }));
+  }, [t]);
   useEffect(refresh, [refresh]);
 
   const restore = async (backup: Backup) => {
@@ -38,9 +40,9 @@ function AutomaticBackups() {
     try {
       await restoreFromBackup(backup);
       updateReminders([...new Set([...before, ...backup.data.notes.map((n) => n.id)])]);
-      setStatus({ tone: 'ok', text: `Stand vom ${formatDate(backup.createdAt)} wiederhergestellt.` });
+      setStatus({ tone: 'ok', text: t('Restored the backup from {date}.', { date: formatDate(backup.createdAt) }) });
     } catch {
-      setStatus({ tone: 'error', text: 'Wiederherstellen fehlgeschlagen. Es wurde nichts geändert.' });
+      setStatus({ tone: 'error', text: t('Restoring failed. Nothing was changed.') });
     }
     refresh();
   };
@@ -48,14 +50,14 @@ function AutomaticBackups() {
   return (
     <SettingsBlock
       icon={History}
-      label="Automatische Backups"
+      label={t('Automatic backups')}
       hint={
         Capacitor.isNativePlatform()
-          ? 'Einmal am Tag, auch als Datei unter Dokumente/Notizz. Die letzten 7 bleiben erhalten.'
-          : 'Einmal am Tag in diesem Browser, die letzten 7 bleiben erhalten. Gegen gelöschte Browserdaten hilft nur ein Export.'
+          ? t('Once a day, also as a file in Documents/Notizz. The last 7 are kept.')
+          : t('Once a day in this browser, the last 7 are kept. Only an export helps if the browser data is deleted.')
       }
     >
-      {backups.length === 0 && <p className="text-xs text-muted">Noch kein Backup vorhanden.</p>}
+      {backups.length === 0 && <p className="text-xs text-muted">{t('No backup yet.')}</p>}
       <ul className="space-y-1">
         {backups.map((backup) => (
           <li key={backup.id} className="flex items-center gap-2 text-xs">
@@ -63,14 +65,14 @@ function AutomaticBackups() {
               {formatDate(backup.createdAt)}
               <span className="text-muted">
                 {' · '}{countNotes(backup.data.notes.length)}
-                {backup.reason === 'before-restore' && ' · vor Wiederherstellung'}
+                {backup.reason === 'before-restore' && ` · ${t('before restoring')}`}
               </span>
             </span>
             <button
               onClick={() => setSelected(backup)}
               className="rounded-lg px-2 py-1.5 font-semibold text-accent hover:bg-accent/10"
             >
-              Zurückholen
+              {t('Bring back')}
             </button>
           </li>
         ))}
@@ -80,9 +82,9 @@ function AutomaticBackups() {
       <ConfirmDialog
         open={selected !== null}
         onOpenChange={(open) => { if (!open) setSelected(null); }}
-        title={selected ? `Stand vom ${formatDate(selected.createdAt)} zurückholen?` : ''}
-        description="Alle Notizen und Ordner werden durch diesen Stand ersetzt. Dein jetziger Stand wird vorher gesichert und steht danach in der Liste."
-        confirmLabel="Zurückholen"
+        title={selected ? t('Bring back the backup from {date}?', { date: formatDate(selected.createdAt) }) : ''}
+        description={t('All notes and folders are replaced by this backup. Your current notes are backed up first and then appear in the list.')}
+        confirmLabel={t('Bring back')}
         onConfirm={() => { if (selected) void restore(selected); }}
       />
     </SettingsBlock>
@@ -90,17 +92,18 @@ function AutomaticBackups() {
 }
 
 function ExportNotes() {
+  const t = useT();
   const [status, setStatus] = useState<Status>(null);
   const run = (exporter: () => Promise<void>) => () => {
     setStatus(null);
-    exporter().catch(() => setStatus({ tone: 'error', text: 'Export fehlgeschlagen.' }));
+    exporter().catch(() => setStatus({ tone: 'error', text: t('Export failed.') }));
   };
 
   return (
     <SettingsBlock
       icon={Download}
-      label="Exportieren"
-      hint="JSON ist ein vollständiges Backup, Markdown eine lesbare Kopie."
+      label={t('Export')}
+      hint={t('JSON is a complete backup, Markdown a readable copy.')}
     >
       <div className="flex gap-2">
         <SettingsButton onClick={run(exportNotesAsJson)}><FileJson size={16} /> JSON</SettingsButton>
@@ -112,6 +115,7 @@ function ExportNotes() {
 }
 
 function ImportNotes() {
+  const t = useT();
   const importNotes = useStore((s) => s.importNotes);
   const [status, setStatus] = useState<Status>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -120,27 +124,30 @@ function ImportNotes() {
     try {
       const { notes, folders } = await parseImportFiles(files);
       if (notes.length === 0) {
-        setStatus({ tone: 'error', text: 'In den Dateien wurden keine Notizen gefunden.' });
+        setStatus({ tone: 'error', text: t('No notes were found in the files.') });
         return;
       }
       const { added, skipped } = importNotes(notes, folders);
       updateReminders(notes.filter((n) => n.reminder).map((n) => n.id));
       setStatus({
         tone: 'ok',
-        text: `${countNotes(added)} importiert.${skipped ? ` ${skipped} schon vorhanden.` : ''}`,
+        text: [
+          t('{notes} imported.', { notes: countNotes(added) }),
+          skipped > 0 && t('{n} already there.', { n: skipped }),
+        ].filter(Boolean).join(' '),
       });
     } catch {
-      setStatus({ tone: 'error', text: 'Import fehlgeschlagen. Bitte prüf die Dateien.' });
+      setStatus({ tone: 'error', text: t('Import failed. Please check the files.') });
     }
   };
 
   return (
     <SettingsBlock
       icon={Upload}
-      label="Importieren"
-      hint="Backups aus Notizz oder Dateien aus Google Notizen (Takeout). Vorhandene Notizen werden nicht überschrieben."
+      label={t('Import')}
+      hint={t('Backups from Notizz or files from Google Keep (Takeout). Existing notes are not overwritten.')}
     >
-      <SettingsButton onClick={() => inputRef.current?.click()}><Upload size={16} /> Dateien wählen</SettingsButton>
+      <SettingsButton onClick={() => inputRef.current?.click()}><Upload size={16} /> {t('Choose files')}</SettingsButton>
       <input
         ref={inputRef}
         type="file"
@@ -159,8 +166,9 @@ function ImportNotes() {
 }
 
 export default function BackupSettings() {
+  const t = useT();
   return (
-    <SettingsGroup title="Backup">
+    <SettingsGroup title={t('Backup')}>
       <AutomaticBackups />
       <ExportNotes />
       <ImportNotes />

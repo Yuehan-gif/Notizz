@@ -3,6 +3,7 @@
 import { useState, useMemo, type Ref } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { showToast } from '@/components/ui/Toast';
+import { useT } from '@/lib/i18n';
 import { useStore } from '@/store/useStore';
 import {
   Inbox, Archive, FolderOpen, Plus, Trash2, Pencil, Pin, ArrowLeft, Hash, MoreVertical, ArrowUp, ArrowDown,
@@ -62,6 +63,7 @@ function SortableFolderItem({
   onMoveUp,
   onMoveDown,
 }: SortableFolderItemProps) {
+  const t = useT();
   const {
     attributes,
     listeners,
@@ -115,8 +117,8 @@ function SortableFolderItem({
               e.stopPropagation();
             }}
             className="rounded-lg p-1.5 text-muted opacity-60 group-hover:opacity-100 hover:bg-surface-hover hover:text-foreground transition-all shrink-0 active:scale-95"
-            aria-label="Ordner-Optionen"
-            title="Optionen"
+            aria-label={t('Folder options')}
+            title={t('Options')}
           >
             <MoreVertical size={15} />
           </button>
@@ -134,7 +136,7 @@ function SortableFolderItem({
               }}
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium"
             >
-              <Pencil size={14} className="text-muted" /> Umbenennen
+              <Pencil size={14} className="text-muted" /> {t('Rename')}
             </button>
             <button
               onClick={() => {
@@ -144,7 +146,7 @@ function SortableFolderItem({
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium"
             >
               <Pin size={14} className={isPinned ? 'text-accent fill-accent' : 'text-muted'} />
-              {isPinned ? 'Lösen' : 'Oben anpinnen'}
+              {isPinned ? t('Unpin') : t('Pin to top')}
             </button>
             <button
               onClick={() => {
@@ -154,7 +156,7 @@ function SortableFolderItem({
               disabled={isFirst}
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium disabled:opacity-40"
             >
-              <ArrowUp size={14} className="text-muted" /> Nach oben
+              <ArrowUp size={14} className="text-muted" /> {t('Move up')}
             </button>
             <button
               onClick={() => {
@@ -164,7 +166,7 @@ function SortableFolderItem({
               disabled={isLast}
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover transition-colors font-medium disabled:opacity-40"
             >
-              <ArrowDown size={14} className="text-muted" /> Nach unten
+              <ArrowDown size={14} className="text-muted" /> {t('Move down')}
             </button>
             <button
               onClick={() => {
@@ -173,7 +175,7 @@ function SortableFolderItem({
               }}
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-red-400 hover:bg-red-500/10 transition-colors font-medium"
             >
-              <Trash2 size={14} /> Löschen
+              <Trash2 size={14} /> {t('Delete')}
             </button>
           </Popover.Content>
         </Popover.Portal>
@@ -183,6 +185,7 @@ function SortableFolderItem({
 }
 
 export default function Sidebar({ panelRef, onClose }: SidebarProps) {
+  const t = useT();
   const activeView = useStore((s) => s.activeView);
   const folders = useStore((s) => s.folders);
   const folderOrder = useStore((s) => s.folderOrder);
@@ -246,8 +249,8 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
   const handleDeleteFolder = (name: string) => {
     const removed = removeFolder(name);
     showToast({
-      message: `Ordner „${name}“ gelöscht. Die Notizen bleiben erhalten.`,
-      action: { label: 'Rückgängig', onClick: () => useStore.getState().undoRemoveFolder(removed) },
+      message: t('Folder “{name}” deleted. Its notes are kept.', { name }),
+      action: { label: t('Undo'), onClick: () => useStore.getState().undoRemoveFolder(removed) },
       durationMs: 6000,
     });
   };
@@ -302,9 +305,9 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
   };
 
   const navItems = [
-    { id: 'all', label: 'Alle Notizen', icon: Inbox },
-    { id: 'archive', label: 'Archiv', icon: Archive },
-    { id: 'trash', label: 'Papierkorb', icon: Trash2, count: trashCount },
+    { id: 'all', label: t('All notes'), icon: Inbox },
+    { id: 'archive', label: t('Archive'), icon: Archive },
+    { id: 'trash', label: t('Trash'), icon: Trash2, count: trashCount },
   ];
 
   return (
@@ -317,11 +320,11 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
         style={{ transform: 'translateX(-100%)' }}
       >
         {/* Header — arrow-left on the left, Notizz on the right */}
-        <div className="flex h-14 items-center justify-between px-4 border-b border-border/10">
+        <div className="flex top-bar shrink-0 items-center justify-between px-4 border-b border-border/10">
           <button
             onClick={onClose}
             className="rounded-xl p-1.5 hover:bg-surface-hover text-muted hover:text-foreground md:hidden transition-transform active:scale-95 duration-100"
-            aria-label="Menü schließen"
+            aria-label={t('Close menu')}
           >
             <ArrowLeft size={20} />
           </button>
@@ -331,7 +334,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
         </div>
 
         {/* Navigation with overscroll-y-contain to prevent browser pull-to-refresh */}
-        <nav className="flex-1 overflow-y-auto overscroll-y-contain px-2 py-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto overscroll-y-contain px-2 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -356,13 +359,13 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
           <div className="pt-4">
             <div className="flex items-center justify-between px-3 pb-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Ordner
+                {t('Folders')}
               </span>
               <Dialog.Root open={folderDialogOpen} onOpenChange={setFolderDialogOpen}>
                 <Dialog.Trigger asChild>
                   <button
                     className="rounded-xl p-1 text-muted hover:bg-surface-hover hover:text-foreground transition-transform active:scale-90"
-                    aria-label="Ordner anlegen"
+                    aria-label={t('Create folder')}
                   >
                     <Plus size={16} />
                   </button>
@@ -371,29 +374,29 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                   <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
                   <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6 shadow-2xl menu-surface">
                     <Dialog.Title className="text-base font-semibold mb-4">
-                      Neuer Ordner
+                      {t('New folder')}
                     </Dialog.Title>
-                    <Dialog.Description className="sr-only">Einen Ordner für deine Notizen anlegen</Dialog.Description>
+                    <Dialog.Description className="sr-only">{t('Create a folder for your notes')}</Dialog.Description>
                     <input
                       autoFocus
                       maxLength={25}
                       value={newFolderName}
                       onChange={(e) => setNewFolderName(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleAddFolder()}
-                      placeholder="Name (höchstens 25 Zeichen)"
+                      placeholder={t('Name (up to 25 characters)')}
                       className="w-full rounded-xl border border-border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)]"
                     />
                     <div className="mt-4 flex justify-end gap-2">
                       <Dialog.Close asChild>
                         <button className="rounded-xl px-4 py-2 text-sm text-muted hover:text-foreground">
-                          Abbrechen
+                          {t('Cancel')}
                         </button>
                       </Dialog.Close>
                       <button
                         onClick={handleAddFolder}
                         className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 active:scale-95 transition-transform duration-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
                       >
-                        Anlegen
+                        {t('Create')}
                       </button>
                     </div>
                   </Dialog.Content>
@@ -402,7 +405,7 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
             </div>
 
             {sortedFolders.length === 0 && (
-              <p className="px-3 text-xs text-muted/60">Noch keine Ordner</p>
+              <p className="px-3 text-xs text-muted/60">{t('No folders yet')}</p>
             )}
 
             {/* Drag and Drop Folder List */}
@@ -450,12 +453,12 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
             <div className="pt-4 border-t border-border/10 mt-4">
               <div className="flex items-center justify-between px-3 pb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                  Tags
+                  {t('Tags')}
                 </span>
               </div>
 
               {allTags.length === 0 && (
-                <p className="px-3 text-xs text-muted/60">Keine Tags gefunden</p>
+                <p className="px-3 text-xs text-muted/60">{t('No tags found')}</p>
               )}
 
               <div className="space-y-1">
@@ -491,16 +494,16 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
           <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
           <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl p-6 shadow-2xl menu-surface">
             <Dialog.Title className="text-base font-semibold mb-4">
-              Ordner umbenennen
+              {t('Rename folder')}
             </Dialog.Title>
-            <Dialog.Description className="sr-only">Den gewählten Ordner umbenennen</Dialog.Description>
+            <Dialog.Description className="sr-only">{t('Rename the selected folder')}</Dialog.Description>
             <input
               autoFocus
               maxLength={25}
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleRenameSubmit()}
-              placeholder="Neuer Name (höchstens 25 Zeichen)"
+              placeholder={t('New name (up to 25 characters)')}
               className="w-full rounded-xl border border-border bg-black/10 dark:bg-black/20 px-3 py-2 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 shadow-[inset_0_1px_3px_rgba(0,0,0,0.1)]"
             />
             <div className="mt-4 flex justify-end gap-2">
@@ -508,14 +511,14 @@ export default function Sidebar({ panelRef, onClose }: SidebarProps) {
                 onClick={() => { setIsRenaming(false); setManagedFolder(null); }}
                 className="rounded-xl px-4 py-2 text-sm text-muted hover:text-foreground"
               >
-                Abbrechen
+                {t('Cancel')}
               </button>
               <button
                 onClick={handleRenameSubmit}
                 disabled={!renameValue.trim()}
                 className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50 active:scale-95 transition-transform duration-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),_0_2px_4px_rgba(0,0,0,0.15)]"
               >
-                Umbenennen
+                {t('Rename')}
               </button>
             </div>
           </Dialog.Content>

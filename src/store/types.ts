@@ -72,6 +72,8 @@ export interface SyncLogEntry {
   status: 'success' | 'error' | 'cancelled';
 }
 
+export type Language = 'en' | 'de';
+
 export type SyncInterval = 'manual' | 'onExit' | '10m' | '1h';
 
 /** State that only matters while the app is open */
@@ -107,6 +109,7 @@ export interface NotizzState {
   activeView: string;       // 'all' | 'archive' | folder name
   searchQuery: string;
   theme: 'dark' | 'light';
+  language: Language;
   defaultFolder: string;
   sortField: SortField;
   sortDirection: SortDirection;
@@ -164,6 +167,7 @@ export interface NotizzState {
   /* ui actions */
   setActiveView: (view: string) => void;
   setSearchQuery: (q: string) => void;
+  setLanguage: (language: Language) => void;
   setTheme: (t: 'dark' | 'light') => void;
   setDefaultFolder: (f: string) => void;
   setSortField: (f: SortField) => void;

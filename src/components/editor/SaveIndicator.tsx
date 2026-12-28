@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { Check, Loader2, TriangleAlert } from 'lucide-react';
+import { formatDateTime, useT } from '@/lib/i18n';
 import { getSaveStatus, subscribeSaveStatus } from '@/lib/storage/persistStorage';
 
 interface SaveIndicatorProps {
@@ -12,16 +13,17 @@ interface SaveIndicatorProps {
 
 /** Only says "saved" once the note has reached the device storage. */
 export default function SaveIndicator({ isDirty, updatedAt }: SaveIndicatorProps) {
+  const t = useT();
   const status = useSyncExternalStore(subscribeSaveStatus, getSaveStatus, () => 'saved' as const);
 
   let content;
   if (status === 'failed') {
-    content = <><TriangleAlert size={11} className="text-red-400" /> Nicht gespeichert</>;
+    content = <><TriangleAlert size={11} className="text-red-400" /> {t('Not saved')}</>;
   } else if (isDirty || status === 'saving') {
-    content = <><Loader2 size={11} className="animate-spin" /> Speichert …</>;
+    content = <><Loader2 size={11} className="animate-spin" /> {t('Saving …')}</>;
   } else {
-    const time = new Date(updatedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
-    content = <><Check size={11} className="text-accent" /> Gespeichert · {time}</>;
+    const time = formatDateTime(updatedAt);
+    content = <><Check size={11} className="text-accent" /> {t('Saved')} · {time}</>;
   }
 
   return (

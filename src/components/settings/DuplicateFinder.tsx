@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle, Copy } from 'lucide-react';
 import { findDuplicateNotes } from '@/lib/duplicates';
+import { useT } from '@/lib/i18n';
 import { countNotes, updateReminders } from '@/lib/noteActions';
 import { useStore } from '@/store/useStore';
 import { SettingsBlock, SettingsButton, StatusLine } from './ui';
@@ -15,6 +16,7 @@ type Step =
 
 /** Scan, confirm, move the copies to the trash, with undo. */
 export default function DuplicateFinder() {
+  const t = useT();
   const [step, setStep] = useState<Step>({ kind: 'idle' });
 
   const scan = () => {
@@ -35,33 +37,35 @@ export default function DuplicateFinder() {
   };
 
   return (
-    <SettingsBlock icon={Copy} label="Doppelte Notizen" hint="Findet vollständig gleiche Notizen, etwa nach einem Import.">
+    <SettingsBlock icon={Copy} label={t('Duplicate notes')} hint={t('Finds notes that are exactly the same, for example after an import.')}>
       {step.kind === 'found' && step.count > 0 ? (
         <>
           <p className="text-xs">
-            {step.count === 1 ? '1 Kopie' : `${step.count} Kopien`} gefunden. Von jeder Notiz bleibt eine erhalten.
+            {step.count === 1
+              ? t('1 copy found. One of each note is kept.')
+              : t('{n} copies found. One of each note is kept.', { n: step.count })}
           </p>
           <div className="flex gap-2">
-            <SettingsButton onClick={() => setStep({ kind: 'idle' })}>Abbrechen</SettingsButton>
-            <SettingsButton variant="primary" onClick={remove}>In den Papierkorb</SettingsButton>
+            <SettingsButton onClick={() => setStep({ kind: 'idle' })}>{t('Cancel')}</SettingsButton>
+            <SettingsButton variant="primary" onClick={remove}>{t('Move to trash')}</SettingsButton>
           </div>
         </>
       ) : (
-        <SettingsButton onClick={scan}>Suchen</SettingsButton>
+        <SettingsButton onClick={scan}>{t('Search')}</SettingsButton>
       )}
       {step.kind === 'found' && step.count === 0 && (
-        <StatusLine icon={CheckCircle} tone="ok">Keine doppelten Notizen gefunden.</StatusLine>
+        <StatusLine icon={CheckCircle} tone="ok">{t('No duplicate notes found.')}</StatusLine>
       )}
       {step.kind === 'removed' && (
         <div className="flex items-center justify-between gap-2">
-          <StatusLine icon={CheckCircle} tone="ok">{countNotes(step.ids.length)} in den Papierkorb gelegt.</StatusLine>
+          <StatusLine icon={CheckCircle} tone="ok">{t('{notes} moved to trash', { notes: countNotes(step.ids.length) })}</StatusLine>
           <button onClick={() => undo(step.ids)} className="rounded-lg px-2 py-1 text-xs font-semibold text-accent hover:bg-accent/10">
-            Rückgängig
+            {t('Undo')}
           </button>
         </div>
       )}
       {step.kind === 'restored' && (
-        <StatusLine icon={CheckCircle} tone="ok">{countNotes(step.count)} wiederhergestellt.</StatusLine>
+        <StatusLine icon={CheckCircle} tone="ok">{t('{notes} restored', { notes: countNotes(step.count) })}</StatusLine>
       )}
     </SettingsBlock>
   );

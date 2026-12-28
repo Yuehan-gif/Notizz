@@ -11,7 +11,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Notizz",
-  description: "Schnelle Notizen-App mit Ordnern und Checklisten, funktioniert ohne Internet.",
+  description: "Fast notes app with folders and checklists that works offline.",
   manifest: "/manifest.webmanifest",
 };
 
@@ -28,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="de" className={`${inter.variable} dark`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
       <body className="min-h-screen font-sans font-[350] tracking-tight" suppressHydrationWarning>
         <ClientProvider>
           <AppShell>{children}</AppShell>

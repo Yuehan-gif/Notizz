@@ -1,5 +1,6 @@
 import { showToast } from '@/components/ui/Toast';
 import { ghostOut } from '@/lib/gridMotion';
+import { t } from '@/lib/i18n';
 import { useStore } from '@/store/useStore';
 import { cancelNotification, scheduleNotification } from '@/utils/notificationScheduler';
 
@@ -7,7 +8,7 @@ import { cancelNotification, scheduleNotification } from '@/utils/notificationSc
 
 const UNDO_MS = 5000;
 
-export const countNotes = (n: number) => (n === 1 ? '1 Notiz' : `${n} Notizen`);
+export const countNotes = (n: number) => (n === 1 ? t('1 note') : t('{n} notes', { n }));
 
 /** Reminders only run for notes that are neither archived nor deleted. */
 export function updateReminders(ids: string[]) {
@@ -34,8 +35,8 @@ export function archiveNotes(ids: string[], isArchived: boolean, swipe = 0) {
   ghostOut(ids, swipe);
   setArchived(ids, isArchived);
   showToast({
-    message: `${countNotes(ids.length)} ${isArchived ? 'archiviert' : 'wiederhergestellt'}`,
-    action: { label: 'Rückgängig', onClick: () => setArchived(ids, !isArchived) },
+    message: t(isArchived ? '{notes} archived' : '{notes} restored', { notes: countNotes(ids.length) }),
+    action: { label: t('Undo'), onClick: () => setArchived(ids, !isArchived) },
     durationMs: UNDO_MS,
   });
 }
@@ -45,13 +46,13 @@ export function trashNotes(ids: string[]) {
   useStore.getState().deleteNotes(ids);
   updateReminders(ids);
   showToast({
-    message: `${countNotes(ids.length)} in den Papierkorb gelegt`,
-    action: { label: 'Rückgängig', onClick: () => restore(ids) },
+    message: t('{notes} moved to trash', { notes: countNotes(ids.length) }),
+    action: { label: t('Undo'), onClick: () => restore(ids) },
     durationMs: UNDO_MS,
   });
 }
 
 export function restoreFromTrash(ids: string[]) {
   restore(ids);
-  showToast({ message: `${countNotes(ids.length)} wiederhergestellt` });
+  showToast({ message: t('{notes} restored', { notes: countNotes(ids.length) }) });
 }

@@ -3,6 +3,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Archive, ArchiveRestore, Palette, Pin, Trash2, X } from 'lucide-react';
 import FolderSelect from '@/components/editor/FolderSelect';
+import { useT } from '@/lib/i18n';
 import { archiveNotes, trashNotes } from '@/lib/noteActions';
 import { cn } from '@/lib/utils';
 import { useStore, type Note } from '@/store/useStore';
@@ -16,6 +17,7 @@ interface NoteActionBarProps {
 const btnClass = 'rounded-xl p-2 hover:bg-surface-hover transition-all duration-100 active:scale-95';
 
 export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
+  const t = useT();
   const updateNote = useStore((s) => s.updateNote);
   const togglePin = useStore((s) => s.togglePin);
 
@@ -32,8 +34,8 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
   };
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex h-14 items-center gap-1.5 bg-surface border-x-0 border-t-0 border-b border-accent/25 px-2 shadow-lg slide-up-enter">
-      <button onClick={onClose} className={cn(btnClass, 'text-muted hover:text-foreground')} aria-label="Auswahl aufheben">
+    <div className="fixed top-0 left-0 right-0 z-50 flex top-bar items-center gap-1.5 bg-surface border-x-0 border-t-0 border-b border-accent/25 px-2 shadow-lg slide-up-enter">
+      <button onClick={onClose} className={cn(btnClass, 'text-muted hover:text-foreground')} aria-label={t('Clear selection')}>
         <X size={20} />
       </button>
       <span className="text-sm font-semibold text-accent min-w-[20px] text-center">{notes.length}</span>
@@ -49,7 +51,7 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
 
       <Popover.Root>
         <Popover.Trigger asChild>
-          <button className={cn(btnClass, 'text-muted hover:text-foreground')} aria-label="Farbe" title="Farbe">
+          <button className={cn(btnClass, 'text-muted hover:text-foreground')} aria-label={t('Color')} title={t('Color')}>
             <Palette size={19} />
           </button>
         </Popover.Trigger>
@@ -64,24 +66,24 @@ export default function NoteActionBar({ notes, onClose }: NoteActionBarProps) {
       <button
         onClick={closeAfter(() => notes.filter((n) => n.isPinned === allPinned).forEach((n) => togglePin(n.id)))}
         className={cn(btnClass, allPinned ? 'text-accent' : 'text-muted hover:text-foreground')}
-        aria-label={allPinned ? 'Lösen' : 'Anpinnen'}
-        title={allPinned ? 'Lösen' : 'Anpinnen'}
+        aria-label={allPinned ? t('Unpin') : t('Pin')}
+        title={allPinned ? t('Unpin') : t('Pin')}
       >
         <Pin size={19} className={allPinned ? 'fill-accent' : ''} />
       </button>
       <button
         onClick={closeAfter(() => archiveNotes(ids, !anyArchived))}
         className={cn(btnClass, 'text-muted hover:text-foreground')}
-        aria-label={anyArchived ? 'Aus dem Archiv holen' : 'Archivieren'}
-        title={anyArchived ? 'Aus dem Archiv holen' : 'Archivieren'}
+        aria-label={anyArchived ? t('Move out of archive') : t('Move to archive')}
+        title={anyArchived ? t('Move out of archive') : t('Move to archive')}
       >
         {anyArchived ? <ArchiveRestore size={19} /> : <Archive size={19} />}
       </button>
       <button
         onClick={closeAfter(() => trashNotes(ids))}
         className={cn(btnClass, 'text-red-400 hover:text-red-300')}
-        aria-label="Löschen"
-        title="Löschen"
+        aria-label={t('Delete')}
+        title={t('Delete')}
       >
         <Trash2 size={19} />
       </button>

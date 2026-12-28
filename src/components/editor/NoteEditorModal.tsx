@@ -9,16 +9,19 @@ import { useLatest } from '@/hooks/useLatest';
 import { useNoteAutosave } from '@/hooks/useNoteAutosave';
 import { useSelectionAutoScroll } from '@/hooks/useSelectionAutoScroll';
 import { registerBackHandler } from '@/lib/backHandler';
+import { useT } from '@/lib/i18n';
+import { HIDE_CHECKED_CLASS } from '@/lib/clipboard';
 import { archiveNotes, trashNotes, updateReminders } from '@/lib/noteActions';
 import { isEmptyNote } from '@/lib/noteText';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/store/useStore';
 import { syncWithNextcloud } from '@/utils/nextcloudSync';
 import { EditorBottomBar, EditorTopBar } from './EditorBars';
-import { editorExtensions, editorProps, HIDE_CHECKED_CLASS } from './editorConfig';
+import { editorExtensions, editorProps } from './editorConfig';
 import SaveIndicator from './SaveIndicator';
 
-const CLOSE_MS = 310;
+/** Length of the close animations in globals.css */
+const CLOSE_MS = 170;
 
 interface NoteEditorModalProps {
   noteId: string;
@@ -29,6 +32,7 @@ interface NoteEditorModalProps {
 }
 
 export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, onClose }: NoteEditorModalProps) {
+  const t = useT();
   const liveNote = useStore((s) => s.notes.find((n) => n.id === noteId));
   // A deleted note stays on screen until the close animation is over
   const [lastNote, setLastNote] = useState(liveNote);
@@ -306,7 +310,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
     <Dialog.Root open onOpenChange={(open) => { if (!open) handleClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className={cn(
-          'fixed inset-0 z-50 bg-black/40 backdrop-blur-md',
+          'fixed inset-0 z-50 bg-black/40 md:backdrop-blur-md',
           isClosing ? 'note-editor-overlay-closing' : 'note-editor-overlay',
         )} />
         <Dialog.Content
@@ -321,9 +325,13 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
           style={{ background: bgStyle, ...flipVars }}
           data-note-editor
           onOpenAutoFocus={(e) => e.preventDefault()}
+          // Tapping a toast must not close the note
+          onInteractOutside={(e) => {
+            if ((e.target as Element).closest('[data-toast]')) e.preventDefault();
+          }}
         >
-          <Dialog.Title className="sr-only">Notiz bearbeiten</Dialog.Title>
-          <Dialog.Description className="sr-only">Titel und Inhalt der Notiz bearbeiten</Dialog.Description>
+          <Dialog.Title className="sr-only">{t('Edit note')}</Dialog.Title>
+          <Dialog.Description className="sr-only">{t('Edit the title and content of the note')}</Dialog.Description>
 
           {/* Inner content wrapper — always fullscreen-sized so text stays at normal size.
               The outer container clips it with an animated clip-path. */}
@@ -363,7 +371,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
             {/* Scrollable editor area */}
             <div
               ref={scrollAreaRef}
-              className="flex-1 overflow-y-auto min-h-0 px-4 md:px-6 cursor-text"
+              className="flex-1 overflow-x-hidden overflow-y-auto min-h-0 px-4 md:px-6 cursor-text"
               onClick={(e) => {
                 const target = e.target as HTMLElement;
                 const titleEl = titleRef.current;
@@ -406,7 +414,7 @@ export default function NoteEditorModal({ noteId, isNew, sourceRect, onClosing, 
                   value={title}
                   onChange={handleTitleChange}
                   onKeyDown={handleTitleKeyDown}
-                  placeholder="Titel"
+                  placeholder={t('Title')}
                   rows={1}
                   className={cn(
                     'mt-4 w-full resize-none bg-transparent text-xl font-bold',

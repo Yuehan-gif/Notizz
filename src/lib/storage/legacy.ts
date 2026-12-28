@@ -21,7 +21,7 @@ export function parseLegacyBlob(raw: string): LegacyBlob {
     // damaged, fall through
   }
   const notes = salvageNotes(raw);
-  if (notes.length === 0) throw new Error('Gespeicherte Daten sind beschädigt.');
+  if (notes.length === 0) throw new Error('The stored data is damaged.');
   const folders = [...new Set(notes.map((n) => n.folder).filter((f) => typeof f === 'string' && f))];
   const version = Number(/"version":(\d+)\}?$/.exec(raw)?.[1]) || 12;
   return { state: { notes, folders, folderOrder: folders }, version, salvaged: true };

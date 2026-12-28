@@ -2,6 +2,7 @@ import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, EditorView } from '@tiptap/pm/view';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { t } from './i18n';
 
 const LIST_NODE_NAMES = new Set(['taskList', 'bulletList', 'orderedList']);
 const ITEM_NODE_NAMES = new Set(['taskItem', 'listItem']);
@@ -82,8 +83,8 @@ function buildHandleDecorations(doc: PMNode): DecorationSet {
           handle.className = 'list-drag-handle';
           handle.setAttribute('contenteditable', 'false');
           handle.setAttribute('data-list-drag-handle', 'true');
-          handle.setAttribute('aria-label', 'Drag to reorder item');
-          handle.setAttribute('title', 'Drag to reorder');
+          handle.setAttribute('aria-label', t('Drag to reorder'));
+          handle.setAttribute('title', t('Drag to reorder'));
           handle.innerHTML = GRIP_SVG;
           return handle;
         },
@@ -202,22 +203,12 @@ function computeTargetOffset(
 }
 
 function createOverlay(
-  view: EditorView,
   listEl: HTMLElement,
   liEl: HTMLElement,
   liRect: DOMRect,
 ): HTMLElement {
   const wrapper = document.createElement('div');
   wrapper.className = 'list-drag-overlay';
-
-  const noteHost = view.dom.closest('[class*="note-"]');
-  if (noteHost) {
-    const noteClass = Array.from(noteHost.classList).find((c) => /^note-[a-z]+$/.test(c));
-    if (noteClass) wrapper.classList.add(noteClass);
-  }
-  if (document.documentElement.classList.contains('light')) {
-    wrapper.classList.add('light');
-  }
 
   wrapper.style.left = `${liRect.left}px`;
   wrapper.style.top = `${liRect.top}px`;
@@ -252,10 +243,6 @@ function createOverlay(
   cloneList.appendChild(cloneItem);
   wrapper.appendChild(cloneList);
   document.body.appendChild(wrapper);
-
-  requestAnimationFrame(() => {
-    wrapper.classList.add('is-lifted');
-  });
 
   return wrapper;
 }
@@ -350,7 +337,7 @@ export const ListDragHandle = Extension.create({
           const maxDelta = lastBottom - (fromTop + drag.draggedHeight) + 10;
           const deltaY = Math.max(minDelta, Math.min(maxDelta, rawDeltaY));
 
-          drag.overlayEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.02)`;
+          drag.overlayEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.04)`;
 
           const dragCenterY = fromTop + drag.draggedHeight / 2 + deltaY;
 
@@ -467,9 +454,8 @@ export const ListDragHandle = Extension.create({
             drag.draggedHeight,
           );
 
-          drag.overlayEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow ${SETTLE_DURATION_MS}ms ease`;
+          drag.overlayEl.style.transition = `transform ${SETTLE_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
           drag.overlayEl.style.transform = `translate3d(0, ${targetSlotOffset}px, 0) scale(1)`;
-          drag.overlayEl.classList.remove('is-lifted');
 
           pendingCommit = () => commitReorder(drag);
           settleTimer = setTimeout(flushPendingCommit, SETTLE_DURATION_MS);
@@ -535,7 +521,7 @@ export const ListDragHandle = Extension.create({
           }
 
           const draggedHeight = itemHeights[fromVisibleIndex];
-          const overlayEl = createOverlay(editorView, listEl, liEl, liRect);
+          const overlayEl = createOverlay(listEl, liEl, liRect);
 
           // Update ONLY visualPlugin — handlePlugin widget DOM stays intact!
           dispatchVisual({

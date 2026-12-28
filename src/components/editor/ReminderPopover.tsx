@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Bell, Trash2, Calendar, Check, X } from 'lucide-react';
+import { formatDateTime, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface ReminderPopoverProps {
@@ -12,6 +13,7 @@ interface ReminderPopoverProps {
 }
 
 export default function ReminderPopover({ reminder, onChange, className }: ReminderPopoverProps) {
+  const t = useT();
   // ISO string local format helper for <input type="datetime-local" />: "YYYY-MM-DDTHH:MM"
   const getLocalDateTimeString = (timestamp: number | null): string => {
     if (!timestamp) return '';
@@ -54,11 +56,6 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
     setOpen(false);
   };
 
-  const formatReminder = (ts: number): string => {
-    const d = new Date(ts);
-    return d.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
-  };
-
   const hasReminder = !!reminder;
 
   return (
@@ -72,13 +69,13 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
               : 'text-muted border border-transparent hover:bg-surface-hover hover:text-foreground',
             className,
           )}
-          aria-label="Erinnerung"
-          title={hasReminder ? `Erinnerung am ${formatReminder(reminder)}` : 'Erinnerung'}
+          aria-label={t('Reminder')}
+          title={hasReminder ? t('Reminder on {date}', { date: formatDateTime(reminder) }) : t('Reminder')}
         >
           <Bell size={16} className={hasReminder ? 'fill-accent' : ''} />
           {hasReminder && (
             <span className="text-[10px] font-semibold hidden sm:inline">
-              {formatReminder(reminder)}
+              {formatDateTime(reminder)}
             </span>
           )}
         </button>
@@ -92,16 +89,16 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
         >
           <h4 className="text-sm font-semibold flex items-center gap-2 border-b border-border/10 pb-2">
             <Calendar size={15} className="text-accent" />
-            Erinnerung
+            {t('Reminder')}
           </h4>
 
           {hasReminder && (
             <div className="text-xs text-muted flex items-center justify-between bg-black/10 dark:bg-black/20 p-2.5 rounded-xl border border-border/10">
-              <span className="truncate max-w-[80%]">Aktiv: {formatReminder(reminder)}</span>
+              <span className="truncate max-w-[80%]">{t('Active:')} {formatDateTime(reminder)}</span>
               <button
                 onClick={handleClear}
                 className="text-red-400 hover:text-red-300 p-0.5 rounded transition-colors"
-                title="Erinnerung entfernen" aria-label="Erinnerung entfernen"
+                title={t('Remove reminder')} aria-label={t('Remove reminder')}
               >
                 <Trash2 size={14} />
               </button>
@@ -110,7 +107,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="reminder-datetime" className="text-[10px] uppercase font-bold text-muted">
-              Datum und Uhrzeit
+              {t('Date and time')}
             </label>
             <input
               id="reminder-datetime"
@@ -129,7 +126,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
             />
             {isPast && (
               <span className="text-[10px] text-red-400 font-semibold mt-0.5">
-                Der Zeitpunkt liegt in der Vergangenheit
+                {t('This time is in the past')}
               </span>
             )}
           </div>
@@ -140,7 +137,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
               className="rounded-xl px-3 py-1.5 text-xs font-semibold text-muted hover:text-foreground flex items-center gap-1 transition-colors"
             >
               <X size={14} />
-              Abbrechen
+              {t('Cancel')}
             </button>
             <button
               onClick={handleSave}
@@ -148,7 +145,7 @@ export default function ReminderPopover({ reminder, onChange, className }: Remin
               className="rounded-xl bg-accent text-accent-fg px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 flex items-center gap-1 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
             >
               <Check size={14} />
-              Speichern
+              {t('Save')}
             </button>
           </div>
           <Popover.Arrow className="fill-[var(--glass-border)]" />

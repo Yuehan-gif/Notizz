@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export interface ToastData {
@@ -37,6 +38,7 @@ export function dismissToast() {
 }
 
 export default function ToastContainer() {
+  const t = useT();
   const [toast, setToast] = useState<ToastData | null>(null);
   const [isExiting, setIsExiting] = useState(false);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -86,8 +88,9 @@ export default function ToastContainer() {
   return (
     <div
       role="status"
+      data-toast
       className={cn(
-        'fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-[100] w-[90vw] max-w-sm',
+        'pointer-events-auto fixed inset-x-0 bottom-[calc(5.5rem+var(--safe-bottom))] md:bottom-6 z-[100] mx-auto w-[90vw] max-w-sm',
         isExiting ? 'toast-exit' : 'toast-enter',
       )}
     >
@@ -104,7 +107,7 @@ export default function ToastContainer() {
         <button
           onClick={handleDismiss}
           className="shrink-0 rounded-xl p-1 text-muted hover:bg-surface-hover hover:text-foreground transition-all duration-100 active:scale-90"
-          aria-label="Schließen"
+          aria-label={t('Close')}
         >
           <X size={14} />
         </button>

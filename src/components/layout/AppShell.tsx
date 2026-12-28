@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
+import { t as translate, useT } from '@/lib/i18n';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import SettingsContent from '../settings/SettingsContent';
@@ -17,6 +18,7 @@ import { initNativeNotificationListeners } from '@/utils/notificationScheduler';
 import { usePanels } from './usePanels';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -100,7 +102,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           return;
         }
         lastBackTime = now;
-        showToast({ message: 'Zum Beenden noch einmal zurück drücken', durationMs: 2000 });
+        showToast({ message: translate('Press back again to exit'), durationMs: 2000 });
       }).then((handle) => {
         if (disposed) {
           void handle.remove();
@@ -149,7 +151,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         return;
       }
       lastBackTime = now;
-      showToast({ message: 'Zum Beenden noch einmal zurück drücken', durationMs: 2000 });
+      showToast({ message: translate('Press back again to exit'), durationMs: 2000 });
       // Re-push guard so we can catch the second back press
       history.pushState({ notizz: true, guard: 'exit-prompt' }, '');
     };
@@ -187,17 +189,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           style={{ transform: 'translateX(100%)' }}
           inert={panel !== 'settings'}
         >
-          <header className="flex h-14 shrink-0 items-center gap-3 px-4 shadow-[0_1px_3px_rgba(0,0,0,0.1),_0_2px_8px_-4px_rgba(0,0,0,0.15)] border-b border-border/10">
+          <header className="flex top-bar shrink-0 items-center gap-3 px-4 shadow-[0_1px_3px_rgba(0,0,0,0.1),_0_2px_8px_-4px_rgba(0,0,0,0.15)] border-b border-border/10">
             <button
               onClick={closePanel}
               className="rounded-xl p-1.5 hover:bg-surface-hover text-muted hover:text-foreground shrink-0 transition-transform active:scale-95 duration-100"
-              aria-label="Einstellungen schließen"
+              aria-label={t('Close settings')}
             >
               <ArrowLeft size={20} />
             </button>
-            <h1 className="text-base font-semibold">Einstellungen</h1>
+            <h1 className="text-base font-semibold">{t('Settings')}</h1>
           </header>
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto p-6 pb-[calc(1.5rem+var(--safe-bottom))]">
             {settingsMounted && <SettingsContent onClose={closePanel} panelMode />}
           </div>
         </div>

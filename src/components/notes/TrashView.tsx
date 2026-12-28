@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { useT } from '@/lib/i18n';
 import { countNotes, restoreFromTrash } from '@/lib/noteActions';
 import { noteSearchText } from '@/lib/utils';
 import { TRASH_DAYS, useStore } from '@/store/useStore';
@@ -11,6 +12,7 @@ import NoteCardContent from './NoteCardContent';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export default function TrashView() {
+  const t = useT();
   const trash = useStore((s) => s.trash);
   const query = useStore((s) => s.searchQuery.trim().toLowerCase());
   const deleteForever = useStore((s) => s.deleteForever);
@@ -23,24 +25,24 @@ export default function TrashView() {
     .sort((a, b) => b.deletedAt - a.deletedAt);
 
   return (
-    <div data-nav-swipe className="h-full overflow-y-auto px-4 pt-4 pb-20 md:px-6 touch-pan-y">
+    <div data-nav-swipe className="h-full overflow-y-auto px-4 pt-4 pb-[calc(5rem+var(--safe-bottom))] md:px-6 touch-pan-y">
       {trash.length === 0 ? (
-        <p className="py-20 text-center text-sm text-muted">Der Papierkorb ist leer.</p>
+        <p className="py-20 text-center text-sm text-muted">{t('The trash is empty.')}</p>
       ) : (
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="text-xs text-muted">
-            Notizen werden nach {TRASH_DAYS} Tagen endgültig gelöscht.
+            {t('Notes are deleted for good after {days} days.', { days: TRASH_DAYS })}
           </p>
           <button
             onClick={() => setPendingIds(trash.map((n) => n.id))}
             className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/10 active:scale-95 transition-transform"
           >
-            Leeren
+            {t('Empty')}
           </button>
         </div>
       )}
       {trash.length > 0 && shown.length === 0 && (
-        <p className="py-16 text-center text-sm text-muted">Keine passenden Notizen gefunden.</p>
+        <p className="py-16 text-center text-sm text-muted">{t('No matching notes found.')}</p>
       )}
 
       <div className="note-grid">
@@ -51,21 +53,21 @@ export default function TrashView() {
               <NoteCardContent note={note} />
               <div className="mt-3 flex items-center gap-1 border-t border-border pt-2">
                 <span className="flex-1 text-[10px] text-muted">
-                  Noch {daysLeft} {daysLeft === 1 ? 'Tag' : 'Tage'}
+                  {daysLeft === 1 ? t('1 day left') : t('{n} days left', { n: daysLeft })}
                 </span>
                 <button
                   onClick={() => restoreFromTrash([note.id])}
                   className="rounded-lg p-2 text-accent hover:bg-accent/10 active:scale-95 transition-transform"
-                  aria-label="Wiederherstellen"
-                  title="Wiederherstellen"
+                  aria-label={t('Restore')}
+                  title={t('Restore')}
                 >
                   <RotateCcw size={16} />
                 </button>
                 <button
                   onClick={() => setPendingIds([note.id])}
                   className="rounded-lg p-2 text-red-400 hover:bg-red-500/10 active:scale-95 transition-transform"
-                  aria-label="Endgültig löschen"
-                  title="Endgültig löschen"
+                  aria-label={t('Delete for good')}
+                  title={t('Delete for good')}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -78,9 +80,9 @@ export default function TrashView() {
       <ConfirmDialog
         open={pendingIds !== null}
         onOpenChange={(open) => { if (!open) setPendingIds(null); }}
-        title={`${countNotes(pendingIds?.length ?? 0)} endgültig löschen?`}
-        description="Das kann nicht rückgängig gemacht werden."
-        confirmLabel="Endgültig löschen"
+        title={t('Delete {notes} for good?', { notes: countNotes(pendingIds?.length ?? 0) })}
+        description={t('This cannot be undone.')}
+        confirmLabel={t('Delete for good')}
         onConfirm={() => {
           deleteForever(pendingIds ?? []);
           setPendingIds(null);

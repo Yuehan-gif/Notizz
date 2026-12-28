@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { AlertTriangle, CheckSquare, Pin, Square } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { parsePreviewBlocks, type PreviewBlock } from '@/lib/notePreview';
 import { abbreviateText, cn, highlightHtml, highlightText } from '@/lib/utils';
 import { useStore, type Note } from '@/store/useStore';
@@ -65,6 +66,7 @@ function Block({ block, hasTitle, query }: { block: PreviewBlock; hasTitle: bool
 
 /** What a note looks like in the grid, without any interaction. */
 export default function NoteCardContent({ note }: { note: Note }) {
+  const t = useT();
   const useAbbreviations = useStore((s) => s.useAbbreviations);
   const query = useStore((s) => s.searchQuery);
   const showFolder = useStore((s) => s.activeView === 'all' || s.activeView === 'archive');
@@ -80,7 +82,7 @@ export default function NoteCardContent({ note }: { note: Note }) {
       {note.conflict && (
         <div className="mb-2 flex items-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 text-[9px] font-bold text-amber-400 self-start z-10">
           <AlertTriangle size={10} className="animate-pulse" />
-          Sync-Konflikt
+          {t('Sync conflict')}
         </div>
       )}
 
@@ -107,7 +109,7 @@ export default function NoteCardContent({ note }: { note: Note }) {
         </div>
       )}
 
-      {!hasTitle && blocks.length === 0 && <p className="text-sm text-muted/40 italic">Leere Notiz</p>}
+      {!hasTitle && blocks.length === 0 && <p className="text-sm text-muted/40 italic">{t('Empty note')}</p>}
 
       {note.folder && showFolder && (
         <div className="mt-auto pt-2 flex">

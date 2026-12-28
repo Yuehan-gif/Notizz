@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { t } from '@/lib/i18n';
 import { stripHtml, truncate } from '@/lib/utils';
 import { useStore, type Note } from '@/store/useStore';
 
@@ -7,8 +8,8 @@ const CHECK_MS = 10_000;
 
 function showBrowserNotification(note: Note, onOpenNote: (noteId: string) => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const notification = new Notification(note.title || 'Erinnerung', {
-    body: truncate(stripHtml(note.content), 100) || 'Kein Inhalt',
+  const notification = new Notification(note.title || t('Reminder'), {
+    body: truncate(stripHtml(note.content), 100) || t('No content'),
     tag: `reminder-${note.id}`,
     icon: '/icon-192x192.png',
     data: { noteId: note.id },

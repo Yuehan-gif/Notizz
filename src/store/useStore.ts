@@ -62,6 +62,7 @@ export const useStore = create<NotizzState>()(
       activeView: 'all',
       searchQuery: '',
       theme: 'dark',
+      language: 'en',
       defaultFolder: 'all',
       sortField: 'createdAt',
       sortDirection: 'desc',
@@ -345,6 +346,7 @@ export const useStore = create<NotizzState>()(
       setSearchQuery: (q) => set({ searchQuery: q }),
       toggleHashtags: () => set((s) => ({ enableHashtags: !s.enableHashtags })),
       setEditingNoteId: (id) => set({ editingNoteId: id }),
+      setLanguage: (language) => set({ language }),
       setTheme: (t) => set({ theme: t }),
       setDefaultFolder: (f) => set({ defaultFolder: f }),
       setSortField: (f) =>

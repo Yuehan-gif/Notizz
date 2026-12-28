@@ -2,10 +2,11 @@
 
 import { useMemo } from 'react';
 import {
-  ArrowUpDown, Calendar, CaseSensitive, Hand, Hash, Inbox, ListChecks, Moon, Sun, Wrench, X,
+  ArrowUpDown, Calendar, CaseSensitive, Hand, Hash, Inbox, Languages, ListChecks, Moon, Sun, Wrench, X,
 } from 'lucide-react';
 import InlineSelect from '@/components/ui/InlineSelect';
-import { useStore, type SortDirection, type SortField, type SwipeMode } from '@/store/useStore';
+import { useT } from '@/lib/i18n';
+import { useStore, type Language, type SortDirection, type SortField, type SwipeMode } from '@/store/useStore';
 import AdvancedTools from './AdvancedTools';
 import BackupSettings from './BackupSettings';
 import DuplicateFinder from './DuplicateFinder';
@@ -13,24 +14,38 @@ import NextcloudSettings from './NextcloudSettings';
 import { SettingsGroup, SettingsRow, Toggle } from './ui';
 
 function AppearanceSettings() {
+  const t = useT();
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
+  const language = useStore((s) => s.language);
+  const setLanguage = useStore((s) => s.setLanguage);
   const useAbbreviations = useStore((s) => s.useAbbreviations);
   const setUseAbbreviations = useStore((s) => s.setUseAbbreviations);
 
   return (
-    <SettingsGroup title="Aussehen">
-      <SettingsRow icon={theme === 'dark' ? Moon : Sun} label="Dunkles Design">
-        <Toggle label="Dunkles Design" checked={theme === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} />
+    <SettingsGroup title={t('Appearance')}>
+      <SettingsRow icon={Languages} label={t('Language')}>
+        <InlineSelect
+          value={language}
+          onChange={(v) => setLanguage(v as Language)}
+          options={[
+            { value: 'en', label: 'English' },
+            { value: 'de', label: 'Deutsch' },
+          ]}
+        />
       </SettingsRow>
-      <SettingsRow icon={CaseSensitive} label="Abkürzungen" hint="Lange Namen als Anfangsbuchstaben statt mit „…“">
-        <Toggle label="Abkürzungen" checked={useAbbreviations} onChange={setUseAbbreviations} />
+      <SettingsRow icon={theme === 'dark' ? Moon : Sun} label={t('Dark mode')}>
+        <Toggle label={t('Dark mode')} checked={theme === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} />
+      </SettingsRow>
+      <SettingsRow icon={CaseSensitive} label={t('Abbreviations')} hint={t('Long names as initials instead of “…”')}>
+        <Toggle label={t('Abbreviations')} checked={useAbbreviations} onChange={setUseAbbreviations} />
       </SettingsRow>
     </SettingsGroup>
   );
 }
 
 function NoteSettings() {
+  const t = useT();
   const folders = useStore((s) => s.folders);
   const defaultFolder = useStore((s) => s.defaultFolder);
   const setDefaultFolder = useStore((s) => s.setDefaultFolder);
@@ -46,56 +61,56 @@ function NoteSettings() {
   const toggleHashtags = useStore((s) => s.toggleHashtags);
 
   const viewOptions = useMemo(() => [
-    { value: 'all', label: 'Alle Notizen' },
-    { value: 'archive', label: 'Archiv' },
+    { value: 'all', label: t('All notes') },
+    { value: 'archive', label: t('Archive') },
     ...folders.map((f) => ({ value: f, label: f })),
-  ], [folders]);
+  ], [folders, t]);
 
   return (
-    <SettingsGroup title="Notizen">
-      <SettingsRow icon={Inbox} label="Startansicht">
+    <SettingsGroup title={t('Notes')}>
+      <SettingsRow icon={Inbox} label={t('Start view')}>
         <InlineSelect value={defaultFolder} onChange={setDefaultFolder} options={viewOptions} className="max-w-[45%]" />
       </SettingsRow>
-      <SettingsRow icon={Calendar} label="Sortieren nach">
+      <SettingsRow icon={Calendar} label={t('Sort by')}>
         <InlineSelect
           value={sortField}
           onChange={(v) => setSortField(v as SortField)}
           options={[
-            { value: 'updatedAt', label: 'Änderung' },
-            { value: 'createdAt', label: 'Erstellung' },
+            { value: 'updatedAt', label: t('Last change') },
+            { value: 'createdAt', label: t('Date created') },
           ]}
         />
       </SettingsRow>
-      <SettingsRow icon={ArrowUpDown} label="Reihenfolge">
+      <SettingsRow icon={ArrowUpDown} label={t('Order')}>
         <InlineSelect
           value={sortDirection}
           onChange={(v) => setSortDirection(v as SortDirection)}
           options={[
-            { value: 'desc', label: 'Neueste zuerst' },
-            { value: 'asc', label: 'Älteste zuerst' },
+            { value: 'desc', label: t('Newest first') },
+            { value: 'asc', label: t('Oldest first') },
           ]}
         />
       </SettingsRow>
-      <SettingsRow icon={ListChecks} label="Erledigte nach unten" hint="Abgehakte Punkte ans Ende der Liste schieben">
+      <SettingsRow icon={ListChecks} label={t('Checked items last')} hint={t('Move checked items to the end of the list')}>
         <Toggle
-          label="Erledigte nach unten"
+          label={t('Checked items last')}
           checked={checkboxSortMode === 'move'}
           onChange={(on) => setCheckboxSortMode(on ? 'move' : 'stay')}
         />
       </SettingsRow>
-      <SettingsRow icon={Hand} label="Wischen archiviert" hint="Karten auf dem Handy zur Seite wischen">
+      <SettingsRow icon={Hand} label={t('Swipe to archive')} hint={t('Swipe cards sideways on the phone')}>
         <InlineSelect
           value={swipeMode}
           onChange={(v) => setSwipeMode(v as SwipeMode)}
           options={[
-            { value: 'both', label: 'Beide Seiten' },
-            { value: 'left-only', label: 'Nur links' },
-            { value: 'none', label: 'Aus' },
+            { value: 'both', label: t('Both directions') },
+            { value: 'left-only', label: t('Left only') },
+            { value: 'none', label: t('Off') },
           ]}
         />
       </SettingsRow>
-      <SettingsRow icon={Hash} label="Hashtags" hint="Wörter wie #arbeit als Tags im Menü zeigen">
-        <Toggle label="Hashtags" checked={enableHashtags} onChange={toggleHashtags} />
+      <SettingsRow icon={Hash} label={t('Hashtags')} hint={t('Show words like #work as tags in the menu')}>
+        <Toggle label={t('Hashtags')} checked={enableHashtags} onChange={toggleHashtags} />
       </SettingsRow>
     </SettingsGroup>
   );
@@ -108,6 +123,7 @@ interface SettingsContentProps {
 }
 
 export default function SettingsContent({ onClose, panelMode = false }: SettingsContentProps) {
+  const t = useT();
   const showNextcloudSync = useStore((s) => s.showNextcloudSync);
   const advancedToolsEnabled = useStore((s) => s.advancedToolsEnabled);
   const setAdvancedToolsEnabled = useStore((s) => s.setAdvancedToolsEnabled);
@@ -116,11 +132,11 @@ export default function SettingsContent({ onClose, panelMode = false }: Settings
     <div className="space-y-6">
       {!panelMode && (
         <div className="flex items-center justify-between">
-          <span className="text-lg font-semibold">Einstellungen</span>
+          <span className="text-lg font-semibold">{t('Settings')}</span>
           <button
             onClick={onClose}
             className="rounded-xl p-1.5 text-muted hover:bg-surface-hover hover:text-foreground transition-all duration-100 active:scale-95"
-            aria-label="Einstellungen schließen"
+            aria-label={t('Close settings')}
           >
             <X size={18} />
           </button>
@@ -132,10 +148,10 @@ export default function SettingsContent({ onClose, panelMode = false }: Settings
       <BackupSettings />
       {showNextcloudSync && <NextcloudSettings />}
 
-      <SettingsGroup title="Erweitert">
+      <SettingsGroup title={t('Advanced')}>
         <DuplicateFinder />
-        <SettingsRow icon={Wrench} label="Weitere Werkzeuge" hint="Statistik, Nextcloud und alles löschen">
-          <Toggle label="Weitere Werkzeuge" checked={advancedToolsEnabled} onChange={setAdvancedToolsEnabled} />
+        <SettingsRow icon={Wrench} label={t('More tools')} hint={t('Statistics, Nextcloud and delete everything')}>
+          <Toggle label={t('More tools')} checked={advancedToolsEnabled} onChange={setAdvancedToolsEnabled} />
         </SettingsRow>
         {advancedToolsEnabled && <div className="p-4"><AdvancedTools /></div>}
       </SettingsGroup>

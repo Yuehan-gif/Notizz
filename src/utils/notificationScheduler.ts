@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { t } from '@/lib/i18n';
 import type { Note } from '@/store/useStore';
 import { stripHtml } from '@/lib/utils';
 
@@ -20,7 +21,7 @@ export function noteIdToNotificationId(noteId: string): number {
 
 function buildSnippet(content: string): string {
   const bodyText = stripHtml(content).trim();
-  if (!bodyText) return 'Kein Inhalt';
+  if (!bodyText) return t('No content');
   return bodyText.length > 100 ? bodyText.slice(0, 100) + '…' : bodyText;
 }
 
@@ -29,8 +30,8 @@ async function ensureReminderChannel(): Promise<void> {
   try {
     await LocalNotifications.createChannel({
       id: REMINDER_CHANNEL_ID,
-      name: 'Erinnerungen',
-      description: 'Erinnerungen an deine Notizen',
+      name: t('Reminders'),
+      description: t('Reminders for your notes'),
       importance: 4,
       visibility: 1,
       vibration: true,
@@ -99,7 +100,7 @@ export async function scheduleNotification(note: Note): Promise<void> {
         notifications: [
           {
             id: noteIdToNotificationId(note.id),
-            title: note.title || 'Erinnerung',
+            title: note.title || t('Reminder'),
             body: buildSnippet(note.content),
             channelId: REMINDER_CHANNEL_ID,
             schedule: {
@@ -128,7 +129,7 @@ export async function scheduleNotification(note: Note): Promise<void> {
     if (supportsTriggers) {
       await cancelNotification(note.id);
 
-      await reg.showNotification(note.title || 'Erinnerung', {
+      await reg.showNotification(note.title || t('Reminder'), {
         body: buildSnippet(note.content),
         tag: `reminder-${note.id}`,
         icon: '/icon-192x192.png',

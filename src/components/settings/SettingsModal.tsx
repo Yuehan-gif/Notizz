@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import SettingsContent from './SettingsContent';
 
@@ -15,6 +16,7 @@ interface SettingsModalProps {
  * On mobile, settings are shown as a slide-in panel in AppShell instead.
  */
 export default function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
+  const t = useT();
   const [isClosing, setIsClosing] = useState(false);
 
   const animatedClose = useCallback(() => {
@@ -37,8 +39,8 @@ export default function SettingsModal({ open, onOpenChange }: SettingsModalProps
           'fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto menu-surface',
           isClosing ? 'dialog-scale-out' : 'dialog-scale-in',
         )}>
-          <Dialog.Title className="sr-only">Einstellungen</Dialog.Title>
-          <Dialog.Description className="sr-only">Einstellungen der App</Dialog.Description>
+          <Dialog.Title className="sr-only">{t('Settings')}</Dialog.Title>
+          <Dialog.Description className="sr-only">{t('App settings')}</Dialog.Description>
           <SettingsContent onClose={animatedClose} />
         </Dialog.Content>
       </Dialog.Portal>

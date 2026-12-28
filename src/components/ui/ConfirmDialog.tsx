@@ -1,6 +1,7 @@
 'use client';
 
 import * as Dialog from '@radix-ui/react-dialog';
+import { useT } from '@/lib/i18n';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -15,6 +16,7 @@ interface ConfirmDialogProps {
 export default function ConfirmDialog({
   open, onOpenChange, title, description, confirmLabel, onConfirm,
 }: ConfirmDialogProps) {
+  const t = useT();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -27,7 +29,7 @@ export default function ConfirmDialog({
               onClick={() => onOpenChange(false)}
               className="rounded-xl px-4 py-2 text-sm font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
             >
-              Abbrechen
+              {t('Cancel')}
             </button>
             <button
               onClick={onConfirm}

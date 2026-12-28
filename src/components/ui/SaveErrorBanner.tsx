@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { getSaveStatus, subscribeSaveStatus } from '@/lib/storage/persistStorage';
 
 /**
@@ -9,6 +10,7 @@ import { getSaveStatus, subscribeSaveStatus } from '@/lib/storage/persistStorage
  * normal layout flow so it never covers the text being edited.
  */
 export default function SaveErrorBanner() {
+  const t = useT();
   const failed = useSyncExternalStore(subscribeSaveStatus, getSaveStatus, () => 'saved') === 'failed';
   if (!failed) return null;
 
@@ -19,8 +21,7 @@ export default function SaveErrorBanner() {
     >
       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
       <p className="text-xs font-medium leading-relaxed">
-        Deine letzten Änderungen sind noch nicht gespeichert. Vielleicht ist der Speicher voll. Gib
-        Platz frei und lass Notizz offen, es wird weiter versucht.
+        {t('Your latest changes are not saved yet. The storage may be full. Free up some space and keep Notizz open, it will keep trying.')}
       </p>
     </div>
   );

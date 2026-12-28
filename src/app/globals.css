@@ -22,6 +22,20 @@
 /*  Theme Variables — Haptic Glass                                     */
 /* ================================================================== */
 
+:root {
+  /* Space taken by the status bar, the camera and the home bar. Capacitor sets
+     the first variable on Android, the browser fills in env() elsewhere. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --pin-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+}
+
+/* Bar at the top edge: its background runs behind the status bar, its content does not */
+.top-bar {
+  height: calc(3.5rem + var(--safe-top));
+  padding-top: var(--safe-top);
+}
+
 :root,
 .dark {
   --bg:        #0f0f14;
@@ -277,6 +291,46 @@ body {
   opacity: 0.5;
 }
 
+/* Swiping sideways pins or deletes an item, so only vertical scrolling is left to the browser */
+.tiptap ul[data-type="taskList"] > li {
+  touch-action: pan-y;
+}
+
+.tiptap ul[data-type="taskList"] > li[data-pinned="true"] {
+  padding-right: 3.5rem;
+}
+
+.tiptap ul[data-type="taskList"] > li[data-pinned="true"]::after {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  right: 2.4rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: var(--acc);
+  mask: var(--pin-icon) center / contain no-repeat;
+}
+
+/* Area uncovered next to an item while it is swiped, on document.body */
+.checklist-swipe {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 0.75rem;
+  border-radius: 0.625rem;
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+.checklist-swipe[data-action="pin"]    { background: var(--acc); color: var(--acc-fg); }
+.checklist-swipe[data-action="delete"] { background: #dc2626; color: #ffffff; justify-content: flex-end; }
+.checklist-swipe.is-armed   { opacity: 1; }
+.checklist-swipe.is-leaving { opacity: 0; }
+.checklist-swipe svg        { flex-shrink: 0; }
+
 /* Hide checked items when toggled */
 .tiptap.hide-checked ul[data-type="taskList"] li[data-checked="true"] {
   display: none;
@@ -312,7 +366,6 @@ body {
 .tiptap li.draggable-list-item {
   position: relative;
   padding-right: 2.5rem;
-  border-radius: 0.625rem;
   will-change: transform;
 }
 
@@ -334,7 +387,7 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+  transition: opacity 150ms ease, color 150ms ease;
 }
 
 .tiptap .list-drag-handle svg {
@@ -345,7 +398,6 @@ body {
 .tiptap .list-drag-handle:active {
   opacity: 1;
   color: var(--acc);
-  background: rgba(128, 128, 128, 0.14);
 }
 
 .tiptap .list-drag-handle:active {
@@ -366,26 +418,10 @@ body {
   position: fixed;
   z-index: 9999;
   pointer-events: none;
-  background: var(--note-bg, var(--srf));
   color: var(--fg);
-  border-radius: 0.75rem;
-  box-shadow: none;
-  opacity: 0.92;
-  transform: translate3d(0, 0, 0) scale(1);
   will-change: transform;
-  transition: box-shadow 150ms ease, opacity 150ms ease;
-  overflow: hidden;
   display: flex;
   align-items: center;
-}
-
-.list-drag-overlay.is-lifted {
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), 0 4px 10px rgba(0, 0, 0, 0.2);
-  opacity: 0.9;
-}
-
-.light .list-drag-overlay.is-lifted {
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14), 0 4px 10px rgba(0, 0, 0, 0.06);
 }
 
 .list-drag-overlay-list {
@@ -499,7 +535,7 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
  */
 
 .note-editor-overlay {
-  animation: overlayFadeIn 300ms ease-out;
+  animation: overlayFadeIn 180ms ease-out;
 }
 
 .note-editor-overlay-closing {
@@ -520,13 +556,13 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 }
 
 .note-editor-expand-flip {
-  animation: noteReveal 320ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  animation: noteReveal 210ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .note-editor-collapse-flip {
   animation:
-    noteConceal 300ms cubic-bezier(0.4, 0, 0.6, 1) forwards,
-    noteVanish 300ms linear forwards;
+    noteConceal 160ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards,
+    noteVanish 160ms linear forwards;
   pointer-events: none;
 }
 
@@ -542,7 +578,7 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 }
 
 @keyframes noteVanish {
-  0%, 60% { opacity: 1; }
+  0%, 45% { opacity: 1; }
   100%    { opacity: 0; }
 }
 
@@ -555,14 +591,12 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 /* ── Content crossfade: keeps text visible during collapse ── */
 .note-flip-content-in {
   animation:
-    noteContentMove 320ms cubic-bezier(0.2, 0.9, 0.3, 1),
-    overlayFadeIn 200ms ease-out;
+    noteContentMove 210ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlayFadeIn 120ms ease-out;
 }
 
 .note-flip-content-out {
-  animation: noteContentReturn 300ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
-  mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+  animation: noteContentReturn 160ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes noteContentMove {
@@ -588,11 +622,11 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 
 /* ── Fallback (no source card, e.g. FAB new note or desktop) ── */
 .note-editor-expand {
-  animation: noteExpandFallback 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: noteExpandFallback 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .note-editor-collapse {
-  animation: noteCollapseFallback 300ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: noteCollapseFallback 160ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes noteExpandFallback {
@@ -746,22 +780,22 @@ ul.list-drag-overlay-list:not([data-type="taskList"]) {
 @keyframes toastSlideUp {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(20px) scale(0.95);
+    transform: translateY(20px) scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes toastSlideDown {
   from {
     opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
+    transform: translateY(0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translateX(-50%) translateY(20px) scale(0.95);
+    transform: translateY(20px) scale(0.95);
   }
 }
 
